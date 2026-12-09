@@ -8,8 +8,8 @@ interface Props {
 
 export default function UploadLayout({ children }: Readonly<Props>) {
   return (
-    <div className="upload h-screen">
-      <main className="h-full font-serif">
+    <div className="upload min-h-screen bg-[#141414]">
+      <main className="min-h-screen font-serif">
         <Nav />
         {children}
       </main>

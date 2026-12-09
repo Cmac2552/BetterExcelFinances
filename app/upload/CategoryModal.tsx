@@ -187,10 +187,10 @@ export function CategoryModal() {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-2xl bg-[#141414] border border-gray-800 p-6 text-[#f4f0e1] shadow-2xl sm:rounded-xl">
-        <DialogHeader className="pb-3 border-b border-gray-800 pr-8">
-          <div className="flex items-center gap-3">
-            <DialogTitle className="text-xl font-bold text-[#f4f0e1] flex items-center gap-2">
+      <DialogContent className="sm:max-w-2xl bg-[#141414] border border-gray-800 p-4 sm:p-6 text-[#f4f0e1] shadow-2xl sm:rounded-xl">
+        <DialogHeader className="pb-3 border-b border-gray-800 pr-8 text-left">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <DialogTitle className="text-lg sm:text-xl font-bold text-[#f4f0e1] flex items-center gap-2">
               <Tag className="w-5 h-5 text-gray-400" />
               <span>Budget Categories</span>
             </DialogTitle>
@@ -333,10 +333,10 @@ export function CategoryModal() {
               <table className="w-full text-left">
                 <thead className="sticky top-0 bg-[#191D23] border-b border-gray-800 z-10">
                   <tr>
-                    <th className="px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <th className="px-3 sm:px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
                       Category Name
                     </th>
-                    <th className="px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <th className="px-3 sm:px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-400">
                       Actions
                     </th>
                   </tr>
@@ -349,10 +349,10 @@ export function CategoryModal() {
                     if (isDeleting) {
                       return (
                         <tr key={category.id} className="bg-red-950/20">
-                          <td className="px-5 py-3 text-red-200 text-sm font-medium">
+                          <td className="px-3 sm:px-5 py-3 text-red-200 text-sm font-medium">
                             Delete &ldquo;{category.name}&rdquo;?
                           </td>
-                          <td className="px-5 py-3 text-right">
+                          <td className="px-3 sm:px-5 py-3 text-right">
                             <div className="flex justify-end gap-2">
                               <Button
                                 variant="secondary"
@@ -381,7 +381,7 @@ export function CategoryModal() {
                     if (isEditing) {
                       return (
                         <tr key={category.id} className="bg-[#141414]">
-                          <td className="px-5 py-2.5">
+                          <td className="px-3 sm:px-5 py-2.5">
                             <div className="flex flex-col gap-1.5">
                               <input
                                 ref={editInputRef}
@@ -419,7 +419,7 @@ export function CategoryModal() {
                               />
                             </div>
                           </td>
-                          <td className="px-5 py-2.5 text-right align-top">
+                          <td className="px-3 sm:px-5 py-2.5 text-right align-top">
                             <div className="flex justify-end gap-2">
                               <Button
                                 variant="secondary"
@@ -450,7 +450,7 @@ export function CategoryModal() {
                         key={category.id}
                         className="hover:bg-gray-800/30 transition-colors"
                       >
-                        <td className="px-5 py-3">
+                        <td className="px-3 sm:px-5 py-3">
                           <div className="text-[#f4f0e1] text-sm font-medium">
                             {category.name}
                           </div>
@@ -460,7 +460,7 @@ export function CategoryModal() {
                             </div>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-right align-top">
+                        <td className="px-3 sm:px-5 py-3 text-right align-top">
                           <div className="flex justify-end items-center gap-1">
                             <button
                               type="button"

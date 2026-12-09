@@ -18,6 +18,36 @@ import {
 import { classifyMerchantsWithJev } from "@/app/lib/categorization/jevCategorizer";
 import { logSafeAIError, SafeUserError } from "@/app/lib/ai/errors";
 
+const MAX_CSV_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_TRANSACTIONS_PER_UPLOAD = 2000;
+const MAX_MERCHANTS_FOR_AI_PER_UPLOAD = 500;
+const MAX_HISTORY_MONTHS = 24;
+const STATEMENT_MONTH_REGEX = /^([1-9]|1[0-2])-(19|20)\d{2}$/;
+
+function assertValidStatementMonth(statementMonth: string): string {
+  const trimmed = statementMonth?.trim();
+  if (!trimmed || !STATEMENT_MONTH_REGEX.test(trimmed)) {
+    throw new SafeUserError("Invalid statement month.");
+  }
+  return trimmed;
+}
+
+function assertValidMonthRangeArgs(
+  n: number,
+  startMonth: number,
+  startYear: number
+): void {
+  if (!Number.isInteger(n) || n < 1 || n > MAX_HISTORY_MONTHS) {
+    throw new Error(`Month window must be an integer between 1 and ${MAX_HISTORY_MONTHS}.`);
+  }
+  if (!Number.isInteger(startMonth) || startMonth < 1 || startMonth > 12) {
+    throw new Error("Invalid start month.");
+  }
+  if (!Number.isInteger(startYear) || startYear < 1970 || startYear > 2100) {
+    throw new Error("Invalid start year.");
+  }
+}
+
 async function getAuthenticatedUserId(): Promise<string> {
   const session = await auth();
   if (!session?.user?.id) {
@@ -65,15 +95,19 @@ export async function getCategoriesForMonth(statementMonth: string): Promise<str
 
 export async function uploadCsv(formData: FormData) {
   try {
-    const file = formData.get("file") as File;
-    if (!file) {
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
       throw new SafeUserError("No file uploaded.");
     }
+    if (file.size > MAX_CSV_BYTES) {
+      throw new SafeUserError("CSV file is too large (maximum size is 5 MB).");
+    }
 
-    const statementMonth = formData.get("statementMonth") as string;
-    if (!statementMonth) {
+    const rawStatementMonth = formData.get("statementMonth");
+    if (typeof rawStatementMonth !== "string") {
       throw new SafeUserError("Statement month is required.");
     }
+    const statementMonth = assertValidStatementMonth(rawStatementMonth);
 
     const userId = await getAuthenticatedUserId();
     const fileText = await file.text();
@@ -81,6 +115,12 @@ export async function uploadCsv(formData: FormData) {
     const parseResult = await parseCsv(fileText);
     const parsedData = parseResult.data;
     const headers = parseResult.meta.fields || [];
+
+    if (parsedData.length > MAX_TRANSACTIONS_PER_UPLOAD) {
+      throw new SafeUserError(
+        `CSV contains too many rows (maximum ${MAX_TRANSACTIONS_PER_UPLOAD.toLocaleString()} per upload).`
+      );
+    }
 
     const rawTransactions = transformDataForPrisma(
       parsedData,
@@ -107,7 +147,10 @@ export async function uploadCsv(formData: FormData) {
     let newlyCategorized = 0;
 
     if (userCategories.length > 0) {
-      const uniqueMerchants = extractUniqueMerchants(rawTransactions);
+      const uniqueMerchants = extractUniqueMerchants(rawTransactions).slice(
+        0,
+        MAX_MERCHANTS_FOR_AI_PER_UPLOAD
+      );
 
       const categorization = await classifyMerchantsWithJev({
         merchants: uniqueMerchants,
@@ -166,14 +209,43 @@ export async function saveTransactionToDb(transaction: {
 }) {
   const userId = await getAuthenticatedUserId();
 
+  const category = transaction.category?.trim();
+  const description = transaction.description?.trim();
+  const statementMonth = assertValidStatementMonth(transaction.statementMonth);
+  const parsedDate = new Date(transaction.date);
+
+  if (!category || category.length > 50) {
+    throw new Error("Category must be between 1 and 50 characters.");
+  }
+  if (!description || description.length > 300) {
+    throw new Error("Description must be between 1 and 300 characters.");
+  }
+  if (
+    typeof transaction.amount !== "number" ||
+    !Number.isFinite(transaction.amount) ||
+    transaction.amount < 0
+  ) {
+    throw new Error("Amount must be a valid non-negative number.");
+  }
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new Error("Invalid transaction date.");
+  }
+
   try {
     await prisma.transaction.create({
-      data: { ...transaction, userId },
+      data: {
+        category,
+        amount: Number.parseFloat(transaction.amount.toFixed(2)),
+        description,
+        date: parsedDate,
+        statementMonth,
+        userId,
+      },
     });
     revalidatePath("/upload");
     return { success: true };
   } catch (error) {
-    console.error("Error saving transaction:", error);
+    logSafeAIError("Error saving transaction", error);
     throw new Error("Failed to save transaction.");
   }
 }
@@ -292,6 +364,7 @@ export async function fetchCategorySpendingLastNMonths(
   startYear: number
 ): Promise<MonthCategorySpending[]> {
   const userId = await getAuthenticatedUserId();
+  assertValidMonthRangeArgs(n, startMonth, startYear);
 
   const months = generateMonthRange(n, startMonth, startYear);
   const statementMonths = months.map((m) => m.statementMonth);
@@ -331,6 +404,7 @@ export async function meanNMonthSpending(
   startYear: number
 ): Promise<CategoryAmount[]> {
   const userId = await getAuthenticatedUserId();
+  assertValidMonthRangeArgs(nMonths, startMonth, startYear);
 
   const months = generateMonthRange(nMonths, startMonth, startYear);
   const statementMonths = months.map((m) => m.statementMonth);

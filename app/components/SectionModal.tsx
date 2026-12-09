@@ -218,7 +218,7 @@ export function SectionModal({
                   value={nameInputs[index]}
                   placeholder="(e.g. Travel, Emergency Fund)"
                   onChange={(event) => handleNameChange(index, event)}
-                  className="flex h-10 w-full rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-10 flex-1 min-w-0 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 />
                 <NumericFormat
                   name={`fieldValues[${index}]`}
@@ -231,12 +231,12 @@ export function SectionModal({
                   onValueChange={(values) => {
                     handleInputChange(index, values.floatValue);
                   }}
-                  className="flex h-10 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 w-1/2"
+                  className="flex h-10 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 w-28 sm:w-1/2 shrink-0"
                 />
                 <Button
                   type="button"
                   onClick={() => handleRowRemove(index)}
-                  className="text-[#f4f0e1]"
+                  className="text-[#f4f0e1] shrink-0"
                   title="Remove Account Item"
                   variant="ghost"
                 >
@@ -255,7 +255,7 @@ export function SectionModal({
             {errorMessage && (
               <p className="text-red-500 text-sm">{errorMessage}</p>
             )}
-            <DialogFooter className="sm:justify-end mt-4">
+            <DialogFooter className="gap-2 sm:gap-0 sm:justify-end mt-4">
               <div className="self-center flex gap-1 justify-center items-center">
                 <span className="text-[#f4f0e1]">Asset</span>
                 <Switch

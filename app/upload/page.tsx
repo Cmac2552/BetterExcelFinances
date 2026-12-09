@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
 import {
   fetchTransactionsForStatementMonth,
   fetchCategorySpendingLastNMonths,
@@ -11,6 +13,8 @@ import { CategoryModal } from "./CategoryModal";
 import { Transaction } from "@prisma/client";
 import { DateChange } from "./dateChange";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   readonly searchParams: Promise<{
@@ -39,14 +43,23 @@ function aggregateDataForChart(transactions: Transaction[]) {
 }
 
 export default async function UploadPage({ searchParams }: Props) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/landing");
+  }
+
   const today = new Date();
   const params = await searchParams;
-  const currentMonth = Number.parseInt(
-    params?.month || (today.getUTCMonth() + 1).toString()
-  );
-  const currentYear = Number.parseInt(
-    params?.year || today.getUTCFullYear().toString()
-  );
+  const parsedMonth = Number.parseInt(params?.month ?? "", 10);
+  const parsedYear = Number.parseInt(params?.year ?? "", 10);
+  const currentMonth =
+    Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
+      ? parsedMonth
+      : today.getUTCMonth() + 1;
+  const currentYear =
+    Number.isInteger(parsedYear) && parsedYear >= 1970 && parsedYear <= 2100
+      ? parsedYear
+      : today.getUTCFullYear();
 
   const statementMonth = `${currentMonth}-${currentYear}`;
 
@@ -63,22 +76,22 @@ export default async function UploadPage({ searchParams }: Props) {
   return (
     <main className="container mx-auto p-4 text-[#f4f0e1]">
       <Tabs defaultValue="current" className="w-full">
-        <TabsList className="bg-[#1E2228] border border-gray-800 mb-6 px-2 py-6">
+        <TabsList className="bg-[#1E2228] border border-gray-800 mb-6 px-2 py-2 sm:py-6 h-auto flex-wrap sm:flex-nowrap w-full sm:w-auto">
           <TabsTrigger
             value="current"
-            className="data-[state=active]:bg-[#f4f0e1] px-2 py-2 text-[#f4f0e1]"
+            className="data-[state=active]:bg-[#f4f0e1] data-[state=active]:text-black px-2 py-2 text-[#f4f0e1] flex-1 sm:flex-none text-xs sm:text-sm"
           >
             Current Month
           </TabsTrigger>
           <TabsTrigger
             value="history"
-            className="data-[state=active]:bg-[#f4f0e1] px-2 py-2 text-[#f4f0e1]"
+            className="data-[state=active]:bg-[#f4f0e1] data-[state=active]:text-black px-2 py-2 text-[#f4f0e1] flex-1 sm:flex-none text-xs sm:text-sm"
           >
             6 Month History
           </TabsTrigger>
           <TabsTrigger
             value="mean"
-            className="data-[state=active]:bg-[#f4f0e1] px-2 py-2 text-[#f4f0e1]"
+            className="data-[state=active]:bg-[#f4f0e1] data-[state=active]:text-black px-2 py-2 text-[#f4f0e1] flex-1 sm:flex-none text-xs sm:text-sm"
           >
             6 Month Average
           </TabsTrigger>
@@ -87,7 +100,7 @@ export default async function UploadPage({ searchParams }: Props) {
           <div className="mb-8">
             <h1 className="text-2xl font-bold mb-4">Upload CSV</h1>
             <UploadForm statementMonth={statementMonth}>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <DateChange
                   currentMonth={currentMonth}
                   currentYear={currentYear}
@@ -125,9 +138,9 @@ export default async function UploadPage({ searchParams }: Props) {
                 return (
                   <div
                     key={monthInformation.statementMonth}
-                    className="p-5 bg-[#141414] border border-white/10 rounded-lg space-y-3"
+                    className="p-4 sm:p-5 bg-[#141414] border border-white/10 rounded-lg space-y-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <h3 className="font-bold text-base text-[#f4f0e1]">
                         {monthInformation.label}
                       </h3>

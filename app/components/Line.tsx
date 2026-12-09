@@ -28,17 +28,20 @@ interface Props {
 export function LineChart({ tableData }: Readonly<Props>) {
   if (tableData.length === 0) {
     return (
-      <div className="flex justify-center items-center h-full">
+      <div className="flex justify-center items-center h-[260px] lg:h-full">
         <Tailspin size="75" stroke="5" speed="0.9" color="#f4f0e1" />
       </div>
     );
   }
   return (
-    <div className="min-h-[450px] max-h-[450px] w-full flex flex-col items-center justify-center">
-      <ChartContainer config={chartConfig} className="max-h-[375px] w-full">
+    <div className="h-[260px] sm:h-[340px] lg:min-h-[450px] lg:max-h-[450px] w-full flex flex-col items-center justify-center">
+      <ChartContainer
+        config={chartConfig}
+        className="aspect-auto h-full lg:max-h-[375px] w-full"
+      >
         <AreaChart
           data={tableData}
-          margin={{ left: 0, right: 65, bottom: 0 }}
+          margin={{ left: 4, right: 16, bottom: 0 }}
           className="w-full max-w-[400px] mx-auto"
         >
           <CartesianGrid stroke="#393939" vertical={false} />
@@ -46,9 +49,10 @@ export function LineChart({ tableData }: Readonly<Props>) {
             dataKey="month"
             tickLine={false}
             axisLine={false}
+            minTickGap={24}
             tickFormatter={(value) => format(new Date(value), "MMM yyyy")}
           ></XAxis>
-          <YAxis tickFormatter={formatCurrency} />
+          <YAxis tickFormatter={formatCurrency} width={72} />
           <Tooltip
             contentStyle={{
               color: "#000000",
@@ -60,7 +64,7 @@ export function LineChart({ tableData }: Readonly<Props>) {
             content={({ active, payload }) => {
               if (active && payload?.length) {
                 return (
-                  <div className="bg-[#f4f0e1] rounded px-2 py-1">
+                  <div className="bg-[#f4f0e1] text-black rounded px-2 py-1">
                     <div>{payload[0].payload.month}</div>
                     <div>{formatCurrency(payload[0].value as number)}</div>
                   </div>
