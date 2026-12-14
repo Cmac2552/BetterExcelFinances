@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN "yearlyIncome" DOUBLE PRECISION,
+ADD COLUMN "monthlyRent" DOUBLE PRECISION;
