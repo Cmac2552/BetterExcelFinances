@@ -30,12 +30,6 @@ export function UserProfileMenu({
   const monthlyRentId = useId();
 
   const [open, setOpen] = useState(false);
-  const [savedYearlyIncome, setSavedYearlyIncome] = useState<number | null>(
-    initialYearlyIncome
-  );
-  const [savedMonthlyRent, setSavedMonthlyRent] = useState<number | null>(
-    initialMonthlyRent
-  );
   const [yearlyIncome, setYearlyIncome] = useState<number | null>(
     initialYearlyIncome
   );
@@ -47,20 +41,15 @@ export function UserProfileMenu({
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setSavedYearlyIncome(initialYearlyIncome);
     setYearlyIncome(initialYearlyIncome);
-  }, [initialYearlyIncome]);
-
-  useEffect(() => {
-    setSavedMonthlyRent(initialMonthlyRent);
     setMonthlyRent(initialMonthlyRent);
-  }, [initialMonthlyRent]);
+  }, [initialYearlyIncome, initialMonthlyRent]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
-      setYearlyIncome(savedYearlyIncome);
-      setMonthlyRent(savedMonthlyRent);
+      setYearlyIncome(initialYearlyIncome);
+      setMonthlyRent(initialMonthlyRent);
       setErrorMessage(null);
       setSavedSuccess(false);
     }
@@ -78,8 +67,6 @@ export function UserProfileMenu({
     });
 
     if (result.success) {
-      setSavedYearlyIncome(result.yearlyIncome);
-      setSavedMonthlyRent(result.monthlyRent);
       setYearlyIncome(result.yearlyIncome);
       setMonthlyRent(result.monthlyRent);
       setSavedSuccess(true);
