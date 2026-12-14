@@ -54,10 +54,10 @@ export default function Dashboard({
   };
 
   return (
-    <div className="z-10 w-full h-[80%]">
+    <div className="z-10 w-full pb-8">
       <div className="w-full flex items-center justify-center flex-col">
-        <div className="w-full px-8 pt-8 flex flex-wrap justify-center items-start">
-          <div className="w-[30%] min-w-[300px] pr-6">
+        <div className="w-full px-4 md:px-8 pt-4 md:pt-8 flex flex-wrap justify-center items-start gap-y-6">
+          <div className="w-full lg:w-[30%] lg:min-w-[300px] lg:pr-6">
             <div className="space-y-6">
               <div className="space-y-2">
                 <p className="text-[#f4f0e1] text-md font-medium tracking-wide uppercase">
@@ -69,7 +69,7 @@ export default function Dashboard({
                   Total Net Worth
                 </p>
                 <h2
-                  className={`text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r text-ellipsis overflow-hidden text h-16 ${
+                  className={`text-4xl sm:text-5xl lg:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r text-ellipsis overflow-hidden text lg:h-16 ${
                     netWorth.totalNetWorth >= 0
                       ? "from-[#00A896] to-[#f4f0e1]"
                       : "from-[#7B0323] to-[#f4f0e1]"
@@ -86,26 +86,28 @@ export default function Dashboard({
                 ></div>
               </div>
 
-              <div className="space-y-2 pt-4 border-t border-white/10">
-                <p className="text-[#f4f0e1] text-xs font-medium tracking-wide uppercase">
-                  Assets
-                </p>
-                <p className="text-2xl font-bold text-[#00A896]">
-                  {formatCurrency(netWorth.totalAssets)}
-                </p>
-              </div>
+              <div className="grid grid-cols-2 gap-4 lg:block lg:space-y-6">
+                <div className="space-y-2 pt-4 border-t border-white/10">
+                  <p className="text-[#f4f0e1] text-xs font-medium tracking-wide uppercase">
+                    Assets
+                  </p>
+                  <p className="text-xl sm:text-2xl font-bold text-[#00A896]">
+                    {formatCurrency(netWorth.totalAssets)}
+                  </p>
+                </div>
 
-              <div className="space-y-2 pt-4 border-t border-white/10">
-                <p className="text-[#f4f0e1] text-xs font-medium tracking-wide uppercase">
-                  Debts
-                </p>
-                <p className="text-2xl font-bold text-[#7B0323]">
-                  {formatCurrency(netWorth.totalDebts)}
-                </p>
+                <div className="space-y-2 pt-4 border-t border-white/10">
+                  <p className="text-[#f4f0e1] text-xs font-medium tracking-wide uppercase">
+                    Debts
+                  </p>
+                  <p className="text-xl sm:text-2xl font-bold text-[#7B0323]">
+                    {formatCurrency(netWorth.totalDebts)}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
-          <div className="w-[60%] min-w-[400px] pl-6">
+          <div className="w-full lg:w-[60%] lg:min-w-[400px] lg:pl-6">
             <LineChart tableData={tableData} />
           </div>
         </div>

@@ -39,26 +39,26 @@ export function CategorySpendingTable({ data, showShare = true }: Props) {
 
   return (
     <div className="overflow-x-auto rounded-lg border border-white/10 bg-[#141414]">
-      <table className="min-w-full text-left">
+      <table className="w-full text-left">
         <thead>
           <tr className="border-b border-white/10 bg-white/[0.02]">
             <th
               scope="col"
-              className="py-2.5 px-4 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
+              className="py-2.5 px-3 sm:px-4 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
             >
               Category
             </th>
             {showShare && (
               <th
                 scope="col"
-                className="py-2.5 px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-20"
+                className="py-2.5 px-2 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-16 sm:w-20"
               >
                 Share
               </th>
             )}
             <th
               scope="col"
-              className="py-2.5 px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-32"
+              className="py-2.5 px-3 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-24 sm:w-32"
             >
               Amount
             </th>
@@ -73,15 +73,15 @@ export function CategorySpendingTable({ data, showShare = true }: Props) {
                 key={category}
                 className="hover:bg-white/[0.03] transition-colors"
               >
-                <td className="py-2.5 px-4 whitespace-nowrap text-sm font-medium text-[#f4f0e1]">
+                <td className="py-2.5 px-3 sm:px-4 text-sm font-medium text-[#f4f0e1] break-words">
                   {category}
                 </td>
                 {showShare && (
-                  <td className="py-2.5 px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
+                  <td className="py-2.5 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
                     {pct}%
                   </td>
                 )}
-                <td className="py-2.5 px-4 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1] tabular-nums font-mono">
+                <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1] tabular-nums font-mono">
                   {formatCurrency(amount)}
                 </td>
               </tr>
@@ -90,15 +90,15 @@ export function CategorySpendingTable({ data, showShare = true }: Props) {
         </tbody>
         <tfoot>
           <tr className="border-t-2 border-white/20 bg-white/[0.02]">
-            <td className="py-3 px-4 whitespace-nowrap text-sm font-bold text-[#f4f0e1]">
+            <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-[#f4f0e1]">
               Total
             </td>
             {showShare && (
-              <td className="py-3 px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
+              <td className="py-3 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
                 100%
               </td>
             )}
-            <td className="py-3 px-4 whitespace-nowrap text-sm font-bold text-right text-[#00A896] tabular-nums font-mono">
+            <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-right text-[#00A896] tabular-nums font-mono">
               {formatCurrency(totalAmount)}
             </td>
           </tr>

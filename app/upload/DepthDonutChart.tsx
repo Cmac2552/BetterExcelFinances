@@ -173,7 +173,7 @@ export function DepthDonutChart({
   return (
     <div className="mb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-bold">Category Spending</h2>
           {selectedCategory !== "ALL" && (
@@ -198,7 +198,7 @@ export function DepthDonutChart({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
         {/* Left: Depth Donut Visualizer */}
         <div className="md:col-span-5 flex flex-col items-center justify-center relative select-none">
-          <div className="relative w-[320px] h-[320px] flex items-center justify-center">
+          <div className="relative w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] flex items-center justify-center">
             <svg
               viewBox={`0 0 ${size} ${size}`}
               className="w-full h-full overflow-visible"
@@ -333,13 +333,13 @@ export function DepthDonutChart({
 
             {/* Clean Center Hole Metric (Matching Dashboard Typography) */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-36 h-36 rounded-full bg-[#141414] border border-gray-800 flex flex-col items-center justify-center text-center p-2 transition-all">
+              <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#141414] border border-gray-800 flex flex-col items-center justify-center text-center p-2 transition-all">
                 {activeItem ? (
                   <div>
-                    <span className="text-xs uppercase tracking-wider text-gray-400 block font-medium truncate max-w-[110px]">
+                    <span className="text-xs uppercase tracking-wider text-gray-400 block font-medium truncate max-w-[95px] sm:max-w-[110px]">
                       {activeItem.category}
                     </span>
-                    <span className="text-xl font-bold text-white block mt-0.5">
+                    <span className="text-lg sm:text-xl font-bold text-white block mt-0.5">
                       {formatCurrency(activeItem.amount)}
                     </span>
                     <span
@@ -354,7 +354,7 @@ export function DepthDonutChart({
                     <span className="text-xs uppercase tracking-wider text-gray-400 block font-medium">
                       Total
                     </span>
-                    <span className="text-xl font-bold text-white block mt-0.5">
+                    <span className="text-lg sm:text-xl font-bold text-white block mt-0.5">
                       ${calculatedTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -366,24 +366,24 @@ export function DepthDonutChart({
 
         {/* Right: Elevated Financial Table aligned with CategorySpendingTable */}
         <div className="md:col-span-7 overflow-x-auto rounded-lg border border-white/10 bg-[#141414]">
-          <table className="min-w-full text-left">
+          <table className="w-full text-left">
             <thead>
               <tr className="border-b border-white/10 bg-white/[0.02]">
                 <th
                   scope="col"
-                  className="py-2.5 px-4 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
+                  className="py-2.5 px-3 sm:px-4 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
                 >
                   Category
                 </th>
                 <th
                   scope="col"
-                  className="py-2.5 px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-20"
+                  className="py-2.5 px-2 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-16 sm:w-20"
                 >
                   Share
                 </th>
                 <th
                   scope="col"
-                  className="py-2.5 px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-32"
+                  className="py-2.5 px-3 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-24 sm:w-32"
                 >
                   Amount
                 </th>
@@ -411,17 +411,19 @@ export function DepthDonutChart({
                         : "hover:bg-white/[0.03]"
                     }`}
                   >
-                    <td className="py-2.5 px-4 whitespace-nowrap text-sm font-medium text-[#f4f0e1] flex items-center gap-3">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: slice.palette.bright }}
-                      />
-                      <span>{slice.category}</span>
+                    <td className="py-2.5 px-3 sm:px-4 text-sm font-medium text-[#f4f0e1]">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: slice.palette.bright }}
+                        />
+                        <span className="break-words">{slice.category}</span>
+                      </div>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
+                    <td className="py-2.5 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
                       {slice.percentage}%
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1] tabular-nums font-mono">
+                    <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1] tabular-nums font-mono">
                       {formatCurrency(slice.amount)}
                     </td>
                   </tr>
@@ -430,13 +432,13 @@ export function DepthDonutChart({
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-white/20 bg-white/[0.02]">
-                <td className="py-3 px-4 whitespace-nowrap text-sm font-bold text-[#f4f0e1]">
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-[#f4f0e1]">
                   Total
                 </td>
-                <td className="py-3 px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums font-medium">
+                <td className="py-3 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums font-medium">
                   100%
                 </td>
-                <td className="py-3 px-4 whitespace-nowrap text-sm font-bold text-right text-[#00A896] tabular-nums font-mono">
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-right text-[#00A896] tabular-nums font-mono">
                   {formatCurrency(calculatedTotal)}
                 </td>
               </tr>

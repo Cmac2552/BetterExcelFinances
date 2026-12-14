@@ -30,12 +30,16 @@ export async function fetchSections(date: Date): Promise<FinancialSectionData[]>
 
 export async function fetchTableData(): Promise<TableData[]> {
   const session = await auth();
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized: No valid session found");
+  }
+
   const now = new Date();
   const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1, 0, 0, 0, 0));
   const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+1, 0, 23, 59, 59, 999));
   const tableData = await prisma.tableData.findMany({
      where:{
-        userId:session?.user.id,
+        userId: session.user.id,
         date:{
            gte: startDate,
            lte: endDate
@@ -87,6 +91,13 @@ export async function updateTableData(update: { date: Date; sectionValue: number
 
   try {
     const submittedDate = new Date(update.date);
+    if (Number.isNaN(submittedDate.getTime())) {
+      throw new Error("Invalid date");
+    }
+    if (typeof update.sectionValue !== "number" || !Number.isFinite(update.sectionValue)) {
+      throw new Error("Invalid section value");
+    }
+    const safeValue = Math.round(update.sectionValue);
     const normalizedDate = new Date(Date.UTC(submittedDate.getUTCFullYear(), submittedDate.getUTCMonth(), 15, 0, 0, 0, 0));
 
     await prisma.tableData.upsert({
@@ -96,8 +107,8 @@ export async function updateTableData(update: { date: Date; sectionValue: number
           date: normalizedDate,
         },
       },
-      update: { sectionValue: update.sectionValue },
-      create: { sectionValue: update.sectionValue, date: normalizedDate, userId: session.user.id },
+      update: { sectionValue: safeValue },
+      create: { sectionValue: safeValue, date: normalizedDate, userId: session.user.id },
     });
   } catch (error) {
     console.error("Error in updateTableData:", error);

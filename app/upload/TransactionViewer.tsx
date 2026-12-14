@@ -122,6 +122,27 @@ export function TransactionViewer({
     }
   };
 
+  const handleCategoryUpdate = async (t: Transaction, value: string) => {
+    setOptimisticEdits((prev) => ({
+      ...prev,
+      [t.id]: { ...prev[t.id], category: value },
+    }));
+    try {
+      await changeCategory(t.id, value);
+      router.refresh();
+    } catch (error) {
+      console.error("Failed to update category:", error);
+      setOptimisticEdits((prev) => {
+        const next = { ...prev };
+        if (next[t.id]) {
+          const { category: _, ...rest } = next[t.id];
+          next[t.id] = rest;
+        }
+        return next;
+      });
+    }
+  };
+
   const handleSelectCategory = (cat: string) => {
     if (onSelectCategory) {
       onSelectCategory(cat);
@@ -172,8 +193,8 @@ export function TransactionViewer({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="w-[200px]">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex-1 sm:flex-none sm:w-[200px]">
             <Select value={selectedCategory} onValueChange={handleSelectCategory}>
               <SelectTrigger className="w-full bg-[#1E2228] border-gray-700 text-[#f4f0e1]">
                 <SelectValue placeholder="All Categories" />
@@ -210,7 +231,117 @@ export function TransactionViewer({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile stacked list matching original flat table style */}
+      <div className="md:hidden divide-y divide-gray-700 border-t border-gray-700">
+        {filteredTransactions.map((t) => {
+          const isEditingAmount = editingAmountId === t.id;
+          const displayAmount = optimisticEdits[t.id]?.amount ?? t.amount;
+          const displayCategory =
+            optimisticEdits[t.id]?.category ?? t.category;
+
+          return (
+            <div key={t.id} className="py-3 space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-sm text-[#f4f0e1] break-words">
+                    {t.description}
+                  </div>
+                  <div
+                    className="text-xs text-gray-400 mt-0.5"
+                    suppressHydrationWarning
+                  >
+                    {formatDate(t.date)}
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  {isEditingAmount ? (
+                    <div className="flex items-center gap-1">
+                      <NumericFormat
+                        value={editAmountValue ?? ""}
+                        thousandSeparator={true}
+                        prefix="$"
+                        fixedDecimalScale={false}
+                        decimalScale={2}
+                        allowNegative={false}
+                        autoFocus
+                        disabled={isSavingAmount}
+                        onValueChange={(vals) => {
+                          setEditAmountValue(vals.floatValue);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            saveAmount(t);
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            cancelEditingAmount();
+                          }
+                        }}
+                        className="h-8 w-24 rounded-md border border-gray-600 bg-[#1E2228] px-2 py-1 text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => saveAmount(t)}
+                        disabled={isSavingAmount}
+                        title="Save amount"
+                        className="p-1 rounded text-emerald-400 hover:bg-emerald-950/50 transition-colors disabled:opacity-50"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEditingAmount}
+                        disabled={isSavingAmount}
+                        title="Cancel"
+                        className="p-1 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startEditingAmount(t)}
+                      title="Tap to edit amount"
+                      className="tabular-nums font-mono text-sm text-[#f4f0e1]"
+                    >
+                      {formatCurrency(displayAmount)}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <CategoryCombobox
+                    value={displayCategory}
+                    options={availableCategories}
+                    onChange={(value) => handleCategoryUpdate(t, value)}
+                  />
+                </div>
+                <form
+                  action={async () => {
+                    await deleteTransaction(t.id);
+                    router.refresh();
+                  }}
+                >
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    className="w-[4rem]"
+                  >
+                    Delete
+                  </Button>
+                </form>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Original desktop table */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="min-w-full">
           <thead>
             <tr>
@@ -301,26 +432,7 @@ export function TransactionViewer({
                     <CategoryCombobox
                       value={displayCategory}
                       options={availableCategories}
-                      onChange={async (value) => {
-                        setOptimisticEdits((prev) => ({
-                          ...prev,
-                          [t.id]: { ...prev[t.id], category: value },
-                        }));
-                        try {
-                          await changeCategory(t.id, value);
-                          router.refresh();
-                        } catch (error) {
-                          console.error("Failed to update category:", error);
-                          setOptimisticEdits((prev) => {
-                            const next = { ...prev };
-                            if (next[t.id]) {
-                              const { category: _, ...rest } = next[t.id];
-                              next[t.id] = rest;
-                            }
-                            return next;
-                          });
-                        }
-                      }}
+                      onChange={(value) => handleCategoryUpdate(t, value)}
                     />
                   </td>
                   <td className="py-2 px-4 border-b">

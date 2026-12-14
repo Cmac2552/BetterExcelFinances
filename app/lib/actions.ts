@@ -1,26 +1,46 @@
 'use server';
 import { z } from 'zod';
-import prisma from './prisma'; 
+import prisma from './prisma';
 import { auth } from '../../auth';
-import { Prisma } from '@prisma/client'; 
+import { Prisma } from '@prisma/client';
 
-// Zod schema for SectionItemCreateInput
-const SectionItemCreateInputSchema = z.object({
-  label: z.string(),
-  value: z.number(),
-});
+async function requireAuthenticatedUserId(): Promise<string> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    throw new Error('Unauthorized');
+  }
+  return session.user.id;
+}
 
 // Zod schema for saveSection input data
 const SaveSectionInputSchema = z.object({
-  title: z.string().min(1, { message: "Title is required and must be a non-empty string." }),
-  fieldNames: z.array(z.string().min(1, { message: "Field name must be a non-empty string." })),
-  fieldValues: z.array(z.number()),
-  month: z.date({ invalid_type_error: "Month is required and must be a valid Date object." }),
-  assetClass: z.enum(["ASSET", "DEBT"], { errorMap: () => ({ message: 'Asset class must be either "ASSET" or "DEBT".' }) }),
-  id: z.number().optional(),
-}).refine(data => data.fieldNames.length === data.fieldValues.length, {
-  message: "Field names and values arrays must have the same length.",
-  path: ["fieldNames"], // you can specify a path for the error, e.g., relating to fieldNames
+  title: z
+    .string()
+    .trim()
+    .min(1, { message: 'Title is required and must be a non-empty string.' })
+    .max(100, { message: 'Title must be 100 characters or fewer.' }),
+  fieldNames: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, { message: 'Field name must be a non-empty string.' })
+        .max(100, { message: 'Field name must be 100 characters or fewer.' })
+    )
+    .max(100, { message: 'A section can have at most 100 items.' }),
+  fieldValues: z.array(z.number().finite()).max(100),
+  month: z.date({
+    invalid_type_error: 'Month is required and must be a valid Date object.',
+  }),
+  assetClass: z.enum(['ASSET', 'DEBT'], {
+    errorMap: () => ({
+      message: 'Asset class must be either "ASSET" or "DEBT".',
+    }),
+  }),
+  id: z.number().int().positive().optional(),
+}).refine((data) => data.fieldNames.length === data.fieldValues.length, {
+  message: 'Field names and values arrays must have the same length.',
+  path: ['fieldNames'],
 });
 
 interface SectionItemCreateInput {
@@ -35,7 +55,7 @@ interface SectionUpdateInput {
   userId: string;
   values: {
     create: SectionItemCreateInput[];
-    deleteMany: {sectionId: number}
+    deleteMany: { sectionId: number };
   };
 }
 
@@ -67,15 +87,22 @@ export async function saveSection(data: {
     const result = SaveSectionInputSchema.safeParse(data);
 
     if (!result.success) {
-      return { error: "Validation failed", issues: result.error.issues, success: false };
+      return {
+        error: 'Validation failed',
+        issues: result.error.issues,
+        success: false,
+      };
     }
 
-    const { id, title, fieldNames, fieldValues, month, assetClass } = result.data;
+    const { id, title, fieldNames, fieldValues, month, assetClass } =
+      result.data;
 
-    const sectionItemsToCreate: SectionItemCreateInput[] = fieldNames.map((name : string, index : number) => ({
-      label: name,
-      value: fieldValues[index],
-    }));
+    const sectionItemsToCreate: SectionItemCreateInput[] = fieldNames.map(
+      (name: string, index: number) => ({
+        label: name,
+        value: Math.round(fieldValues[index]),
+      })
+    );
 
     if (id) {
       const existingSection = await prisma.section.findFirst({
@@ -83,9 +110,13 @@ export async function saveSection(data: {
       });
 
       if (!existingSection) {
-        return { error: 'Section not found or user not authorized to update this section.', success: false };
+        return {
+          error:
+            'Section not found or user not authorized to update this section.',
+          success: false,
+        };
       }
-      const sectionData: SectionUpdateInput = { 
+      const sectionData: SectionUpdateInput = {
         title,
         month,
         assetClass,
@@ -94,12 +125,12 @@ export async function saveSection(data: {
           deleteMany: { sectionId: id },
           create: sectionItemsToCreate,
         },
-      }
-      const updatedSection = await updateSection(sectionData, id); 
+      };
+      const updatedSection = await updateSection(sectionData, id, userId);
 
       return { success: true, section: updatedSection };
     } else {
-      const sectionData: SectionCreateInput = { 
+      const sectionData: SectionCreateInput = {
         title,
         month,
         assetClass,
@@ -107,8 +138,8 @@ export async function saveSection(data: {
         values: {
           create: sectionItemsToCreate,
         },
-      }
-      const newSection = await createNewSection(sectionData); 
+      };
+      const newSection = await createNewSection(sectionData);
       return { success: true, section: newSection };
     }
   } catch (error) {
@@ -116,10 +147,16 @@ export async function saveSection(data: {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       // P2002 is unique constraint violation
       if (error.code === 'P2002') {
-        return { error: 'A section with this identifier already exists.', success: false };
+        return {
+          error: 'A section with this identifier already exists.',
+          success: false,
+        };
       }
     }
-    return { error: 'Failed to save section due to a server error.', success: false };
+    return {
+      error: 'Failed to save section due to a server error.',
+      success: false,
+    };
   }
 }
 
@@ -130,110 +167,172 @@ const createNewSection = async (data: SectionCreateInput) => {
       values: true,
     },
   });
-}
+};
 
-const updateSection = async (data: SectionUpdateInput, id: number) => {
+const updateSection = async (
+  data: SectionUpdateInput,
+  id: number,
+  userId: string
+) => {
   return await prisma.section.update({
-    where: { id }, 
+    where: { id, userId },
     data,
     include: {
-      values: true, 
+      values: true,
     },
   });
-}
+};
 
-export const copyMonth = async (dateString : string) => {
-  const session = await auth();
-      
+export const copyMonth = async (dateString: string) => {
+  const userId = await requireAuthenticatedUserId();
+
   const date = new Date(dateString);
-  const lastMonthFirstDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1));
-  const lastMonthLastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 0, 23, 59, 59, 999));
-  
+  if (Number.isNaN(date.getTime())) {
+    throw new Error('Invalid date');
+  }
+
+  const lastMonthFirstDay = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1, 1)
+  );
+  const lastMonthLastDay = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 0, 23, 59, 59, 999)
+  );
+
   const original = await prisma.section.findMany({
-      where:{
-          userId:session?.user.id,
-          month:{
-              gte: lastMonthFirstDay,
-              lte: lastMonthLastDay
-          }
+    where: {
+      userId,
+      month: {
+        gte: lastMonthFirstDay,
+        lte: lastMonthLastDay,
       },
-      include: {
-          values: true,
-          },
+    },
+    include: {
+      values: true,
+    },
   });
 
   const newValues = original.map((value) => {
-    const modifiedValues = value.values.map((sectionItem) => {
-      return {label: sectionItem.label, value: sectionItem.value};
-    })
-    return {month: date.toISOString(), values: modifiedValues, title: value.title, userId: value.userId, assetClass: value.assetClass};
+    const modifiedValues = value.values.map((sectionItem) => ({
+      label: sectionItem.label,
+      value: sectionItem.value,
+    }));
+    return {
+      month: date,
+      values: modifiedValues,
+      title: value.title,
+      userId,
+      assetClass: value.assetClass,
+    };
   });
-  const copiedSections = await createSectionsWithItems(newValues);
-  return copiedSections
-}
 
-const createSectionsWithItems = async (data : {title : string, month:string, userId:string, assetClass:string, values:{label:string, value:number}[]}[]) => {
-    return await Promise.all(
-      data.map(section => 
-        prisma.section.upsert({
-          where: {title_month: {
-            title:section.title,
-            month:section.month
-          }},
-          update:{
-            ...section,
-            values: {
-              create: section.values
-            }
-          }, 
-          create:{
-            ...section,
-            values: {
-              create: section.values
-            }
+  return await createSectionsWithItems(newValues);
+};
+
+const createSectionsWithItems = async (
+  data: {
+    title: string;
+    month: Date;
+    userId: string;
+    assetClass: string;
+    values: { label: string; value: number }[];
+  }[]
+) => {
+  return await Promise.all(
+    data.map((section) =>
+      prisma.section.upsert({
+        where: {
+          userId_title_month: {
+            userId: section.userId,
+            title: section.title,
+            month: section.month,
           },
-          include: {
-            values: true
-          }
-        })
-      )
-    );
-  };
+        },
+        update: {
+          assetClass: section.assetClass,
+          values: {
+            deleteMany: {},
+            create: section.values,
+          },
+        },
+        create: {
+          title: section.title,
+          month: section.month,
+          userId: section.userId,
+          assetClass: section.assetClass,
+          values: {
+            create: section.values,
+          },
+        },
+        include: {
+          values: true,
+        },
+      })
+    )
+  );
+};
 
-export const deleteSectionItem = async (id:number) => {
-  const sectionItem = await prisma.sectionItem.findUnique({
-        where: { id: id },
-      });
-  
-  if (!sectionItem) {
-    throw new Error("Section Item Does Not Exist");
+export const deleteSectionItem = async (id: number) => {
+  const userId = await requireAuthenticatedUserId();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Invalid Section Item ID');
   }
 
-  await prisma.sectionItem.delete({
-    where: { id: id },
+  const deleted = await prisma.sectionItem.deleteMany({
+    where: {
+      id,
+      Section: { userId },
+    },
   });
-}
 
-export const deleteSection = async (id:number) => {
-  const sectionItem = await prisma.section.findUnique({
-        where: { id: id },
-      });
-  
-  if (!sectionItem) {
-    throw new Error("Section Item Does Not Exist");
+  if (deleted.count === 0) {
+    throw new Error('Section Item Does Not Exist');
   }
-  
-  await prisma.section.delete({
-    where: { id: id },
-  });
-}
+};
 
-export const updateSectionItem = async (id:number, value: number) => {
+export const deleteSection = async (id: number) => {
+  const userId = await requireAuthenticatedUserId();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Invalid Section ID');
+  }
+
+  const deleted = await prisma.section.deleteMany({
+    where: { id, userId },
+  });
+
+  if (deleted.count === 0) {
+    throw new Error('Section Does Not Exist');
+  }
+};
+
+export const updateSectionItem = async (id: number, value: number) => {
+  const userId = await requireAuthenticatedUserId();
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Invalid Section Item ID');
+  }
+
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('Invalid Section Item Value');
+  }
+
+  const existing = await prisma.sectionItem.findFirst({
+    where: {
+      id,
+      Section: { userId },
+    },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new Error('Section Item Does Not Exist');
+  }
+
   return await prisma.sectionItem.update({
-      where: {id: id},
-      data:{
-          value: value
-      }
-  })
-        
-}
+    where: { id: existing.id },
+    data: {
+      value: Math.round(value),
+    },
+  });
+};

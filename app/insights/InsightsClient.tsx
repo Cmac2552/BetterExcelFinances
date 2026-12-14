@@ -277,7 +277,7 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
               <span
                 id="version-limit-tooltip"
                 role="tooltip"
-                className="pointer-events-none absolute right-0 top-full z-20 mt-2 w-64 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-xs leading-relaxed text-[#f4f0e1] shadow-lg opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                className="pointer-events-none absolute left-0 sm:left-auto sm:right-0 top-full z-20 mt-2 w-64 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-xs leading-relaxed text-[#f4f0e1] shadow-lg opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
               >
                 You&apos;ve reached the limit of{" "}
                 {MAX_INSIGHTS_VERSIONS_PER_MONTH} versions for this month.
@@ -312,14 +312,14 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
             </p>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div className="flex items-center justify-between rounded-lg border border-gray-700 bg-[#141414] p-4">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-[#141414] p-4">
+              <div className="flex items-center gap-3 min-w-0">
                 {initialData.readiness.hasNetWorth ? (
-                  <CheckCircle2 className="h-5 w-5 text-[#00A896]" />
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#00A896]" />
                 ) : (
-                  <XCircle className="h-5 w-5 text-[#7B0323]" />
+                  <XCircle className="h-5 w-5 shrink-0 text-[#7B0323]" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-sm">Net Worth Accounts</p>
                   <p className="text-xs text-gray-400">
                     {initialData.readiness.hasNetWorth
@@ -331,7 +331,7 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
                 </div>
               </div>
               {!initialData.readiness.hasNetWorth && (
-                <Button variant="secondary" size="sm" asChild>
+                <Button variant="secondary" size="sm" asChild className="shrink-0">
                   <Link href={dashboardHref}>
                     Add <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -339,14 +339,14 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
               )}
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-gray-700 bg-[#141414] p-4">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-[#141414] p-4">
+              <div className="flex items-center gap-3 min-w-0">
                 {initialData.readiness.hasTransactions ? (
-                  <CheckCircle2 className="h-5 w-5 text-[#00A896]" />
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#00A896]" />
                 ) : (
-                  <XCircle className="h-5 w-5 text-[#7B0323]" />
+                  <XCircle className="h-5 w-5 shrink-0 text-[#7B0323]" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-sm">Spending Transactions</p>
                   <p className="text-xs text-gray-400">
                     {initialData.readiness.hasTransactions
@@ -360,7 +360,7 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
                 </div>
               </div>
               {!initialData.readiness.hasTransactions && (
-                <Button variant="secondary" size="sm" asChild>
+                <Button variant="secondary" size="sm" asChild className="shrink-0">
                   <Link href={uploadHref}>
                     Upload <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -560,9 +560,9 @@ function ReportView({ report }: Readonly<{ report: SavedHealthReport }>) {
         <div
           className={`h-1 w-full bg-gradient-to-r ${statusStyle.barClass}`}
         />
-        <CardContent className="p-6 space-y-4">
+        <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <span
                 className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold uppercase tracking-wide ${statusStyle.badgeClass}`}
               >
@@ -573,12 +573,12 @@ function ReportView({ report }: Readonly<{ report: SavedHealthReport }>) {
                 {report.tone === "CFO" ? "CFO Brief" : "Coach Check-In"}
               </span>
             </div>
-            <span className="text-xs text-gray-500 font-mono">
+            <span className="text-xs text-gray-500 font-mono truncate max-w-full">
               {report.model}
             </span>
           </div>
 
-          <p className="text-lg md:text-xl font-medium leading-relaxed text-[#f4f0e1]">
+          <p className="text-base sm:text-lg md:text-xl font-medium leading-relaxed text-[#f4f0e1]">
             {reportData.headline}
           </p>
 

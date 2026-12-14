@@ -89,7 +89,7 @@ export function UploadForm({ statementMonth, children }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         {children}
 
-        <form onSubmit={handleSubmit} className="flex items-center gap-3 flex-wrap ml-auto">
+        <form onSubmit={handleSubmit} className="flex items-center gap-3 flex-wrap sm:ml-auto">
           <Button asChild variant="secondary" className="cursor-pointer">
             <label htmlFor="file-upload" className="flex items-center gap-2 cursor-pointer">
               <UploadCloud className="w-4 h-4 text-[#f4f0e1]" />

@@ -36,13 +36,13 @@ export function FinancialInputs({
   };
 
   return (
-    <div className="flex flex-col justify-around ml-4">
+    <div className="flex flex-col justify-around px-4 md:px-0 md:ml-4">
       <div className="flex flex-wrap w-full">
         {sections?.length === 0 && (
-          <div className="w-full flex justify-center">
+          <div className="w-full flex justify-center mt-4 md:mt-0">
             <Button
               onClick={importMonth}
-              className="mr-4"
+              className="w-full sm:w-auto md:mr-4"
               size="lg"
               variant="primary"
             >

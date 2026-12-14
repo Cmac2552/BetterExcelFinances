@@ -16,7 +16,7 @@ model Section {
   user       User          @relation(fields: [userId], references: [id])
   values     SectionItem[]
 
-  @@unique([title, month])
+  @@unique([userId, title, month])
 }
 
 model User {

@@ -8,8 +8,8 @@ interface Props {
 
 export default function DashboardLayout({ children }: Readonly<Props>) {
   return (
-    <div className="dashboard h-screen">
-      <main className="h-full font-serif">
+    <div className="dashboard min-h-screen bg-[#141414]">
+      <main className="min-h-screen font-serif">
         <Nav />
         {children}
       </main>
