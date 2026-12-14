@@ -20,20 +20,22 @@ model Section {
 }
 
 model User {
-  id            String          @id @default(cuid())
-  name          String?
-  email         String?         @unique
-  emailVerified DateTime?
-  image         String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  accounts      Account[]
-  Authenticator Authenticator[]
-  Section       Section[]
-  sessions      Session[]
-  TableData             TableData[]
-  Transaction           Transaction[]
-  categories            Category[]
+  id                     String                  @id @default(cuid())
+  name                   String?
+  email                  String?                 @unique
+  emailVerified          DateTime?
+  image                  String?
+  yearlyIncome           Float?
+  monthlyRent            Float?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  accounts               Account[]
+  Authenticator          Authenticator[]
+  Section                Section[]
+  sessions               Session[]
+  TableData              TableData[]
+  Transaction            Transaction[]
+  categories             Category[]
   financialHealthReports FinancialHealthReport[]
 }
 
