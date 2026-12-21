@@ -9,20 +9,11 @@ import React, {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarRange,
-  Layers,
-  Minus,
-  RotateCcw,
-  TrendingUp,
-} from "lucide-react";
+import { Calendar, RotateCcw } from "lucide-react";
 import { TableData } from "../types";
 import { formatCurrency } from "../utils/currencyUtils";
 import {
   buildMonotoneAreaPath,
-  buildMonotoneLinePath,
   buildMonotoneSegments,
   computeNiceYAxis,
   computePeriodChange,
@@ -59,7 +50,6 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(600);
 
-  // Ensure chronological order even if caller passes unsorted points
   const sortedData = useMemo(
     () => [...tableData].sort((a, b) => a.monthKey.localeCompare(b.monthKey)),
     [tableData]
@@ -75,20 +65,14 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
   const [customOpen, setCustomOpen] = useState(false);
   const [editingBound, setEditingBound] = useState<"start" | "end">("start");
   const [draftRange, setDraftRange] = useState<CustomDateRange | null>(null);
-  const [showBreakdown, setShowBreakdown] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  // Track inner chart plot width (excluding padding) for crisp 1:1 SVG rendering
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const update = () => {
-      const style = window.getComputedStyle(el);
-      const padX =
-        Number.parseFloat(style.paddingLeft || "0") +
-        Number.parseFloat(style.paddingRight || "0");
-      const next = Math.round(el.clientWidth - padX);
+      const next = Math.round(el.clientWidth);
       if (next > 0) setContainerWidth(next);
     };
 
@@ -104,7 +88,6 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     [sortedData]
   );
 
-  // Keep preset valid if user's data span changes
   const effectivePreset: RangePreset = useMemo(() => {
     if (preset === "CUSTOM") return "CUSTOM";
     const match = presetOptions.find((o) => o.key === preset);
@@ -117,17 +100,8 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     [sortedData, effectivePreset, customRange]
   );
 
-  // Clear hover index if visible series shrinks
   const safeHoveredIdx =
     hoveredIdx !== null && hoveredIdx < visibleData.length ? hoveredIdx : null;
-
-  const hasBreakdownData = useMemo(
-    () =>
-      visibleData.some(
-        (d) => d.assets !== undefined || d.debts !== undefined
-      ),
-    [visibleData]
-  );
 
   const earliestMonthKey = sortedData[0]?.monthKey;
   const latestMonthKey = sortedData[sortedData.length - 1]?.monthKey;
@@ -135,9 +109,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
   const openCustomPopover = (open: boolean) => {
     if (open && earliestMonthKey && latestMonthKey) {
       const currentStart =
-        customRange?.start ??
-        visibleData[0]?.monthKey ??
-        earliestMonthKey;
+        customRange?.start ?? visibleData[0]?.monthKey ?? earliestMonthKey;
       const currentEnd =
         customRange?.end ??
         visibleData[visibleData.length - 1]?.monthKey ??
@@ -177,12 +149,10 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     setCustomOpen(false);
   };
 
-  // Period change summary (resting = full visible range; scrubbing = start -> hovered)
   const firstPoint = visibleData[0];
   const lastPoint = visibleData[visibleData.length - 1];
   const activePoint =
     safeHoveredIdx !== null ? visibleData[safeHoveredIdx] : null;
-  const readoutPoint = activePoint ?? lastPoint ?? null;
 
   const periodChange = useMemo(() => {
     if (!firstPoint || !lastPoint || visibleData.length < 2) return null;
@@ -200,32 +170,27 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     };
   }, [safeHoveredIdx, visibleData]);
 
-  // SVG Layout geometry
+  // 1:1 CSS pixel SVG dimensions
   const isCompact = containerWidth < 460;
   const svgWidth = Math.max(260, containerWidth);
-  const svgHeight = isCompact ? 215 : 255;
-  const padLeft = isCompact ? 48 : 56;
-  const padRight = 24;
-  const padTop = 18;
-  const padBottom = 30;
+  const svgHeight = isCompact ? 225 : 285;
+  const padLeft = isCompact ? 48 : 54;
+  const padRight = 20;
+  const padTop = 16;
+  const padBottom = 28;
   const plotWidth = Math.max(100, svgWidth - padLeft - padRight);
   const plotHeight = Math.max(80, svgHeight - padTop - padBottom);
   const plotBottom = padTop + plotHeight;
 
-  // Y-axis domain (includes assets & debts if overlay is active)
-  const yAxis = useMemo(() => {
-    const vals: number[] = [];
-    for (const d of visibleData) {
-      vals.push(d.value);
-      if (showBreakdown && hasBreakdownData) {
-        if (d.assets !== undefined) vals.push(d.assets);
-        if (d.debts !== undefined) vals.push(d.debts);
-      }
-    }
-    return computeNiceYAxis(vals, isCompact ? 3 : 4);
-  }, [visibleData, showBreakdown, hasBreakdownData, isCompact]);
+  const yAxis = useMemo(
+    () =>
+      computeNiceYAxis(
+        visibleData.map((d) => d.value),
+        isCompact ? 3 : 4
+      ),
+    [visibleData, isCompact]
+  );
 
-  // Map data points into pixel coordinates (calendar-proportional X)
   const plottedPoints = useMemo(() => {
     if (visibleData.length === 0) return [];
 
@@ -249,13 +214,10 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
         monthIndex: indices[i],
         x,
         y: toY(d.value),
-        assetsY: d.assets !== undefined ? toY(d.assets) : undefined,
-        debtsY: d.debts !== undefined ? toY(d.debts) : undefined,
       };
     });
   }, [visibleData, yAxis, padLeft, padTop, plotWidth, plotHeight]);
 
-  // Zero-line coordinate & split clip geometry
   const spansZero = yAxis.min < 0 && yAxis.max > 0;
   const allNegative =
     visibleData.length > 0 && visibleData.every((d) => d.value < 0);
@@ -274,40 +236,26 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
       ? padTop
       : plotBottom;
 
-  // Monotone spline paths + gap detection
-  const { areaPath, segments, hasContiguousSegments, assetsPath, debtsPath } =
-    useMemo(() => {
-      const pts = plottedPoints.map((p) => ({ x: p.x, y: p.y }));
-      const segs = buildMonotoneSegments(pts);
-      const contiguous = plottedPoints.some(
-        (p, i) => i > 0 && p.monthIndex - plottedPoints[i - 1].monthIndex === 1
-      );
+  const { areaPath, segments, hasContiguousSegments } = useMemo(() => {
+    const pts = plottedPoints.map((p) => ({ x: p.x, y: p.y }));
+    const segs = buildMonotoneSegments(pts);
+    const contiguous = plottedPoints.some(
+      (p, i) => i > 0 && p.monthIndex - plottedPoints[i - 1].monthIndex === 1
+    );
+    return {
+      areaPath: buildMonotoneAreaPath(pts, areaBaselineY),
+      segments: segs,
+      hasContiguousSegments: contiguous,
+    };
+  }, [plottedPoints, areaBaselineY]);
 
-      const assetPts = plottedPoints
-        .filter((p) => p.assetsY !== undefined)
-        .map((p) => ({ x: p.x, y: p.assetsY as number }));
-      const debtPts = plottedPoints
-        .filter((p) => p.debtsY !== undefined)
-        .map((p) => ({ x: p.x, y: p.debtsY as number }));
-
-      return {
-        areaPath: buildMonotoneAreaPath(pts, areaBaselineY),
-        segments: segs,
-        hasContiguousSegments: contiguous,
-        assetsPath: assetPts.length >= 2 ? buildMonotoneLinePath(assetPts) : "",
-        debtsPath: debtPts.length >= 2 ? buildMonotoneLinePath(debtPts) : "",
-      };
-    }, [plottedPoints, areaBaselineY]);
-
-  // Choose non-overlapping X-axis tick labels
   const xTicks = useMemo(() => {
     if (plottedPoints.length === 0) return [];
     if (plottedPoints.length === 1) return [plottedPoints[0]];
 
-    const minSpacing = isCompact ? 62 : 76;
+    const minSpacing = isCompact ? 62 : 78;
     const maxLabels = Math.max(2, Math.floor(plotWidth / minSpacing));
     if (plottedPoints.length <= maxLabels) {
-      // Still verify pixel distance between adjacent points (e.g. clustered points with a big gap)
       const picked: typeof plottedPoints = [];
       for (const pt of plottedPoints) {
         const last = picked[picked.length - 1];
@@ -346,7 +294,6 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     );
   }, [visibleData]);
 
-  // Pointer scrubbing handler
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (plottedPoints.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -389,9 +336,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       setHoveredIdx((prev) =>
-        prev === null
-          ? plottedPoints.length - 1
-          : Math.max(0, prev - 1)
+        prev === null ? plottedPoints.length - 1 : Math.max(0, prev - 1)
       );
     } else if (e.key === "Escape") {
       setHoveredIdx(null);
@@ -424,44 +369,30 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
         : `${formatMonthKeyShort(firstPoint.monthKey)} – ${formatMonthKeyShort(
             lastPoint.monthKey
           )}`
-      : "No recorded snapshots";
+      : "";
 
   return (
-    <div className="w-full rounded-2xl border border-[#f4f0e1]/[0.08] bg-[#16181C] p-4 sm:p-5 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
-      {/* Header Row: Performance Readout (Left) + Range Controls (Right) */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        {/* Left: Live Performance Readout */}
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50">
-            {activePoint ? (
-              <>
-                <span className="font-mono text-[#f4f0e1]/80">
-                  {formatMonthKeyLong(activePoint.monthKey)}
-                </span>
-                {activePoint.monthKey === activeMonthKey && (
-                  <span className="rounded-full bg-[#00A896]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#00A896] border border-[#00A896]/30">
-                    Viewing
-                  </span>
-                )}
-              </>
-            ) : (
-              <span>Net Worth Trend · {rangeSubtitle}</span>
-            )}
-          </div>
-
+    <div className="w-full">
+      {/* Quiet Top Bar: Plain Typographic Readout + Borderless Range Tabs */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-3 border-b border-[#f4f0e1]/[0.08]">
+        {/* Left: Minimal Readout */}
+        <div className="min-w-0">
           {activePoint ? (
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <span className="font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f4f0e1]">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
+              <span className="text-lg font-semibold text-[#f4f0e1]">
                 {formatCurrency(activePoint.value)}
+              </span>
+              <span className="text-xs text-[#f4f0e1]/50">
+                {formatMonthKeyLong(activePoint.monthKey)}
               </span>
               {periodChange && activePoint.monthKey !== firstPoint?.monthKey && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`text-xs font-medium ${
                     isPositiveChange
-                      ? "border-[#00A896]/35 bg-[#00A896]/15 text-[#00A896]"
+                      ? "text-[#00A896]"
                       : isNegativeChange
-                        ? "border-[#7B0323] bg-[#7B0323]/35 text-[#E06C84]"
-                        : "border-[#f4f0e1]/15 bg-[#f4f0e1]/5 text-[#f4f0e1]/70"
+                        ? "text-[#E06C84]"
+                        : "text-[#f4f0e1]/50"
                   }`}
                 >
                   {periodChange.formattedDelta}
@@ -470,9 +401,9 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
               )}
             </div>
           ) : periodChange ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
               <span
-                className={`font-mono text-xl sm:text-2xl font-bold tabular-nums ${
+                className={`text-lg font-semibold ${
                   isPositiveChange
                     ? "text-[#00A896]"
                     : isNegativeChange
@@ -484,55 +415,44 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
               </span>
               {periodChange.badgeText && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+                  className={`text-xs font-medium ${
                     isPositiveChange
-                      ? "border-[#00A896]/35 bg-[#00A896]/15 text-[#00A896]"
+                      ? "text-[#00A896]/90"
                       : isNegativeChange
-                        ? "border-[#7B0323] bg-[#7B0323]/35 text-[#E06C84]"
-                        : "border-[#f4f0e1]/15 bg-[#f4f0e1]/5 text-[#f4f0e1]/70"
+                        ? "text-[#E06C84]/90"
+                        : "text-[#f4f0e1]/55"
                   }`}
                 >
-                  {isPositiveChange ? (
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  ) : isNegativeChange ? (
-                    <ArrowDownRight className="h-3.5 w-3.5" />
-                  ) : (
-                    <Minus className="h-3 w-3" />
-                  )}
                   {periodChange.badgeText}
                 </span>
               )}
               <span className="text-xs text-[#f4f0e1]/45">
-                {effectivePreset === "CUSTOM"
-                  ? "selected range"
-                  : effectivePreset === "ALL"
-                    ? "all time"
-                    : `past ${effectivePreset}`}
+                {rangeSubtitle}
               </span>
             </div>
           ) : visibleData.length === 1 ? (
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-xl sm:text-2xl font-bold tabular-nums text-[#f4f0e1]">
+            <div className="flex items-baseline gap-2.5 tabular-nums">
+              <span className="text-lg font-semibold text-[#f4f0e1]">
                 {formatCurrency(visibleData[0].value)}
               </span>
               <span className="text-xs text-[#f4f0e1]/45">
-                Single snapshot
+                {formatMonthKeyLong(visibleData[0].monthKey)}
               </span>
             </div>
           ) : (
-            <div className="font-mono text-lg font-semibold text-[#f4f0e1]/60">
-              —
-            </div>
+            <span className="text-xs uppercase tracking-wider text-[#f4f0e1]/45">
+              Net Worth History
+            </span>
           )}
         </div>
 
-        {/* Right: Segmented Presets + Custom Range Picker */}
+        {/* Right: Quiet Inline Range Tabs + Custom Date Picker */}
         {sortedData.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-1">
             <div
               role="group"
               aria-label="Chart time range"
-              className="inline-flex items-center rounded-lg border border-[#f4f0e1]/[0.08] bg-[#141414] p-0.5"
+              className="inline-flex items-center gap-0.5"
             >
               {presetOptions.map((opt) => {
                 const isActive = effectivePreset === opt.key;
@@ -546,12 +466,12 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                       setPreset(opt.key);
                       setHoveredIdx(null);
                     }}
-                    className={`rounded-md px-2 sm:px-2.5 py-1 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
+                    className={`rounded-md px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                       isActive
-                        ? "bg-[#f4f0e1] text-[#141414] font-semibold shadow-sm"
+                        ? "bg-[#f4f0e1]/[0.11] text-[#f4f0e1]"
                         : opt.enabled
-                          ? "text-[#f4f0e1]/60 hover:text-[#f4f0e1] hover:bg-white/[0.04]"
-                          : "text-[#f4f0e1]/25 cursor-not-allowed"
+                          ? "text-[#f4f0e1]/45 hover:text-[#f4f0e1]/85"
+                          : "text-[#f4f0e1]/20 cursor-not-allowed"
                     }`}
                   >
                     {opt.label}
@@ -560,235 +480,159 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
               })}
             </div>
 
-            {/* Custom Start/End Month Popover */}
             {sortedData.length >= 2 && earliestMonthKey && latestMonthKey && (
-              <Popover open={customOpen} onOpenChange={openCustomPopover}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Custom date range"
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
-                      effectivePreset === "CUSTOM"
-                        ? "border-[#f4f0e1] bg-[#f4f0e1] text-[#141414] font-semibold shadow-sm"
-                        : "border-[#f4f0e1]/[0.08] bg-[#141414] text-[#f4f0e1]/70 hover:text-[#f4f0e1] hover:border-[#f4f0e1]/25"
-                    }`}
+              <>
+                <span
+                  aria-hidden="true"
+                  className="mx-1 h-3.5 w-px bg-[#f4f0e1]/[0.12]"
+                />
+                <Popover open={customOpen} onOpenChange={openCustomPopover}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Custom date range"
+                      title="Custom date range"
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
+                        effectivePreset === "CUSTOM"
+                          ? "bg-[#f4f0e1]/[0.11] text-[#f4f0e1]"
+                          : "text-[#f4f0e1]/45 hover:text-[#f4f0e1]/85"
+                      }`}
+                    >
+                      <Calendar className="h-3.5 w-3.5 shrink-0" />
+                      {customLabel && (
+                        <span className="tabular-nums">{customLabel}</span>
+                      )}
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    className="w-auto rounded-xl border border-[#f4f0e1]/[0.12] bg-[#1b1a17] p-3 text-[#f4f0e1] shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
                   >
-                    <CalendarRange className="h-3.5 w-3.5 shrink-0" />
-                    <span className={customLabel ? "" : "hidden sm:inline"}>
-                      {customLabel ?? "Custom"}
-                    </span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  className="w-auto rounded-xl border border-[#f4f0e1]/15 bg-[#1E2228] p-3 text-[#f4f0e1] shadow-2xl"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#f4f0e1]/70">
-                        Custom Range
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleResetRange}
-                        className="inline-flex items-center gap-1 text-xs text-[#f4f0e1]/60 hover:text-[#f4f0e1] transition-colors"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                        Reset
-                      </button>
-                    </div>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/55">
+                          Date Range
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleResetRange}
+                          className="inline-flex items-center gap-1 text-xs text-[#f4f0e1]/50 hover:text-[#f4f0e1] transition-colors"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          Reset
+                        </button>
+                      </div>
 
-                    {/* From / To Tabs */}
-                    <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#141414] p-1 border border-[#f4f0e1]/[0.08]">
-                      <button
-                        type="button"
-                        onClick={() => setEditingBound("start")}
-                        className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${
-                          editingBound === "start"
-                            ? "bg-[#f4f0e1] text-[#141414]"
-                            : "text-[#f4f0e1]/70 hover:text-[#f4f0e1]"
-                        }`}
-                      >
-                        <div className="text-[10px] uppercase tracking-wider opacity-70">
-                          From
-                        </div>
-                        <div className="font-mono text-xs font-semibold">
-                          {formatMonthKeyShort(
-                            draftRange?.start ?? earliestMonthKey
-                          )}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingBound("end")}
-                        className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${
-                          editingBound === "end"
-                            ? "bg-[#f4f0e1] text-[#141414]"
-                            : "text-[#f4f0e1]/70 hover:text-[#f4f0e1]"
-                        }`}
-                      >
-                        <div className="text-[10px] uppercase tracking-wider opacity-70">
-                          To
-                        </div>
-                        <div className="font-mono text-xs font-semibold">
-                          {formatMonthKeyShort(
-                            draftRange?.end ?? latestMonthKey
-                          )}
-                        </div>
-                      </button>
-                    </div>
+                      <div className="grid grid-cols-2 gap-1 border-b border-[#f4f0e1]/[0.1] pb-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingBound("start")}
+                          className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${
+                            editingBound === "start"
+                              ? "bg-[#f4f0e1]/[0.11] text-[#f4f0e1]"
+                              : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
+                          }`}
+                        >
+                          <div className="text-[10px] uppercase tracking-wider text-[#f4f0e1]/45">
+                            From
+                          </div>
+                          <div className="text-xs font-medium tabular-nums">
+                            {formatMonthKeyShort(
+                              draftRange?.start ?? earliestMonthKey
+                            )}
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingBound("end")}
+                          className={`rounded-md px-2.5 py-1.5 text-left transition-colors ${
+                            editingBound === "end"
+                              ? "bg-[#f4f0e1]/[0.11] text-[#f4f0e1]"
+                              : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
+                          }`}
+                        >
+                          <div className="text-[10px] uppercase tracking-wider text-[#f4f0e1]/45">
+                            To
+                          </div>
+                          <div className="text-xs font-medium tabular-nums">
+                            {formatMonthKeyShort(
+                              draftRange?.end ?? latestMonthKey
+                            )}
+                          </div>
+                        </button>
+                      </div>
 
-                    <div className="overflow-hidden rounded-lg bg-[#f4f0e1] text-black">
-                      <MonthPicker
-                        key={`${editingBound}-${
-                          editingBound === "start"
-                            ? draftRange?.start
-                            : draftRange?.end
-                        }`}
-                        selectedMonth={monthKeyToPickerDate(
-                          editingBound === "start"
-                            ? draftRange?.start ?? earliestMonthKey
-                            : draftRange?.end ?? latestMonthKey
-                        )}
-                        minDate={
-                          editingBound === "end" && draftRange?.start
-                            ? monthKeyToPickerDate(draftRange.start)
-                            : monthKeyToPickerDate(earliestMonthKey)
-                        }
-                        maxDate={monthKeyToPickerDate(latestMonthKey)}
-                        onMonthSelect={handleDraftMonthSelect}
-                        className="bg-[#f4f0e1]"
-                      />
+                      <div className="overflow-hidden rounded-lg bg-[#f4f0e1] text-black">
+                        <MonthPicker
+                          key={`${editingBound}-${
+                            editingBound === "start"
+                              ? draftRange?.start
+                              : draftRange?.end
+                          }`}
+                          selectedMonth={monthKeyToPickerDate(
+                            editingBound === "start"
+                              ? draftRange?.start ?? earliestMonthKey
+                              : draftRange?.end ?? latestMonthKey
+                          )}
+                          minDate={
+                            editingBound === "end" && draftRange?.start
+                              ? monthKeyToPickerDate(draftRange.start)
+                              : monthKeyToPickerDate(earliestMonthKey)
+                          }
+                          maxDate={monthKeyToPickerDate(latestMonthKey)}
+                          onMonthSelect={handleDraftMonthSelect}
+                          className="bg-[#f4f0e1]"
+                        />
+                      </div>
                     </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                  </PopoverContent>
+                </Popover>
+              </>
             )}
           </div>
         )}
       </div>
 
-      {/* Sub-bar: Assets & Debts Breakdown Legend + Overlay Toggle */}
-      {hasBreakdownData && readoutPoint && visibleData.length >= 2 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 font-mono tabular-nums">
-            {readoutPoint.assets !== undefined && (
-              <span className="inline-flex items-center gap-1.5 text-[#00A896]">
-                <span className="h-2 w-2 rounded-full bg-[#00A896]" />
-                Assets {formatCurrency(readoutPoint.assets)}
-              </span>
-            )}
-            {readoutPoint.debts !== undefined && (
-              <span className="inline-flex items-center gap-1.5 text-[#E06C84]">
-                <span className="h-2 w-2 rounded-full bg-[#7B0323] ring-1 ring-[#E06C84]/60" />
-                Debts {formatCurrency(readoutPoint.debts)}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowBreakdown((prev) => !prev)}
-            aria-pressed={showBreakdown}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
-              showBreakdown
-                ? "border-[#00A896]/50 bg-[#00A896]/15 text-[#f4f0e1]"
-                : "border-[#f4f0e1]/[0.08] bg-[#141414] text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
-            }`}
-          >
-            <Layers className="h-3 w-3" />
-            {showBreakdown ? "Hide breakdown" : "Overlay assets & debts"}
-          </button>
-        </div>
-      )}
-
-      {/* Chart Canvas Container */}
+      {/* Borderless Chart Canvas Directly on #141414 */}
       <div
         ref={containerRef}
         tabIndex={visibleData.length >= 2 ? 0 : -1}
         onKeyDown={handleKeyDown}
         onBlur={() => setHoveredIdx(null)}
-        className="relative mt-3 rounded-xl border border-[#f4f0e1]/[0.06] bg-[#141414] p-2 sm:p-3 outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]/60"
+        className="relative mt-4 outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]/40 rounded-md"
       >
-        {/* State 1: Empty History */}
         {sortedData.length === 0 ? (
-          <div className="relative flex h-[220px] sm:h-[250px] flex-col items-center justify-center text-center px-4 overflow-hidden">
-            <svg
-              viewBox="0 0 400 120"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-15"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M 0 95 C 80 85, 130 65, 200 70 C 270 75, 320 35, 400 25 L 400 120 L 0 120 Z"
-                fill="#00A896"
-              />
-              <path
-                d="M 0 95 C 80 85, 130 65, 200 70 C 270 75, 320 35, 400 25"
-                fill="none"
-                stroke="#00A896"
-                strokeWidth="2"
-              />
-            </svg>
-            <div className="relative z-10 flex flex-col items-center gap-2 max-w-xs">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#00A896]/30 bg-[#00A896]/10">
-                <TrendingUp className="h-5 w-5 text-[#00A896]" />
-              </div>
-              <p className="text-sm font-semibold text-[#f4f0e1]">
-                No net worth history yet
-              </p>
-              <p className="text-xs leading-relaxed text-[#f4f0e1]/55">
-                Add your accounts below to record this month&apos;s snapshot and
-                start tracking your trajectory over time.
-              </p>
-            </div>
+          <div className="flex h-[225px] sm:h-[285px] flex-col items-center justify-center text-center px-4">
+            <p className="text-sm text-[#f4f0e1]/75">
+              No net worth history yet
+            </p>
+            <p className="mt-1 text-xs text-[#f4f0e1]/45">
+              Add accounts below to start tracking your net worth over time.
+            </p>
           </div>
         ) : visibleData.length === 0 ? (
-          /* State 2: Custom range has no recorded snapshots */
-          <div className="flex h-[220px] sm:h-[250px] flex-col items-center justify-center gap-2.5 text-center px-4">
-            <p className="text-sm font-medium text-[#f4f0e1]/80">
-              No snapshots recorded in this date range
+          <div className="flex h-[225px] sm:h-[285px] flex-col items-center justify-center gap-2 text-center px-4">
+            <p className="text-sm text-[#f4f0e1]/70">
+              No snapshots recorded in this range.
             </p>
             <button
               type="button"
               onClick={handleResetRange}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#f4f0e1]/15 bg-[#1E2228] px-3 py-1.5 text-xs font-medium text-[#f4f0e1] hover:bg-[#f4f0e1]/10 transition-colors"
+              className="text-xs text-[#f4f0e1]/80 underline underline-offset-4 decoration-[#f4f0e1]/30 hover:text-[#f4f0e1]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
               Reset range
             </button>
           </div>
         ) : visibleData.length === 1 ? (
-          /* State 3: Single recorded snapshot */
-          <div className="flex h-[220px] sm:h-[250px] flex-col items-center justify-center gap-3 text-center px-4">
-            <div className="relative flex items-center justify-center">
-              <span
-                className={`absolute h-10 w-10 rounded-full animate-pulse ${
-                  visibleData[0].value >= 0
-                    ? "bg-[#00A896]/20"
-                    : "bg-[#7B0323]/40"
-                }`}
-              />
-              <span
-                className={`relative h-3.5 w-3.5 rounded-full border-2 border-[#f4f0e1] ${
-                  visibleData[0].value >= 0 ? "bg-[#00A896]" : "bg-[#E06C84]"
-                }`}
-              />
-            </div>
-            <div className="space-y-1">
-              <p className="font-mono text-lg font-bold tabular-nums text-[#f4f0e1]">
-                {formatCurrency(visibleData[0].value)}
-              </p>
-              <p className="font-mono text-xs text-[#f4f0e1]/60">
-                {formatMonthKeyLong(visibleData[0].monthKey)}
-              </p>
-              <p className="text-xs text-[#f4f0e1]/45 pt-1">
-                Record another month to visualize your net worth trend.
-              </p>
-            </div>
+          <div className="flex h-[225px] sm:h-[285px] flex-col items-center justify-center text-center px-4">
+            <p className="text-sm text-[#f4f0e1]/75">
+              One month recorded ({formatMonthKeyShort(visibleData[0].monthKey)})
+            </p>
+            <p className="mt-1 text-xs text-[#f4f0e1]/45">
+              Add another month to see your trend line.
+            </p>
           </div>
         ) : (
-          /* State 4: Interactive Multi-Month SVG Area Chart */
           <div className="relative select-none">
             <svg
               width={svgWidth}
@@ -805,7 +649,6 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
               onClick={handleSvgClick}
             >
               <defs>
-                {/* Positive area gradient (Teal) */}
                 <linearGradient
                   id={`${chartId}-pos-fill`}
                   x1="0"
@@ -814,11 +657,10 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                   y2={splitClipY}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor="#00A896" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#00A896" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="#00A896" stopOpacity="0.2" />
+                  <stop offset="100%" stopColor="#00A896" stopOpacity="0" />
                 </linearGradient>
 
-                {/* Negative area gradient (Burgundy) */}
                 <linearGradient
                   id={`${chartId}-neg-fill`}
                   x1="0"
@@ -830,16 +672,15 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                   <stop
                     offset="0%"
                     stopColor="#7B0323"
-                    stopOpacity={spansZero ? "0.08" : "0.34"}
+                    stopOpacity={spansZero ? "0.05" : "0.26"}
                   />
                   <stop
                     offset="100%"
                     stopColor="#7B0323"
-                    stopOpacity={spansZero ? "0.42" : "0.02"}
+                    stopOpacity={spansZero ? "0.32" : "0"}
                   />
                 </linearGradient>
 
-                {/* Exact $0 split clip regions */}
                 <clipPath id={`${chartId}-clip-above`}>
                   <rect
                     x={padLeft - 4}
@@ -858,7 +699,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                 </clipPath>
               </defs>
 
-              {/* Horizontal Gridlines & Y-Axis Labels */}
+              {/* Hairline Horizontal Rules & Compact Y Ticks */}
               {yAxis.ticks.map((tick) => {
                 const ySpan = Math.max(1, yAxis.max - yAxis.min);
                 const y = round(padTop + ((yAxis.max - tick) / ySpan) * plotHeight);
@@ -872,21 +713,21 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                       y2={y}
                       stroke={
                         isZeroLine
-                          ? "rgba(244,240,225,0.28)"
+                          ? "rgba(244,240,225,0.22)"
                           : "rgba(244,240,225,0.06)"
                       }
-                      strokeWidth={isZeroLine ? 1.2 : 1}
-                      strokeDasharray={isZeroLine ? "4 4" : "3 4"}
+                      strokeWidth={1}
+                      strokeDasharray={isZeroLine ? "4 4" : undefined}
                     />
                     <text
-                      x={padLeft - 8}
+                      x={padLeft - 10}
                       y={y + 3.5}
                       textAnchor="end"
-                      className="font-mono text-[10px] sm:text-[11px]"
+                      className="text-[11px] tabular-nums"
                       fill={
                         isZeroLine
-                          ? "rgba(244,240,225,0.75)"
-                          : "rgba(244,240,225,0.45)"
+                          ? "rgba(244,240,225,0.7)"
+                          : "rgba(244,240,225,0.4)"
                       }
                     >
                       {yAxis.formatTick(tick)}
@@ -895,7 +736,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                 );
               })}
 
-              {/* Explicit $0 Reference Line if not already a grid tick */}
+              {/* $0 Reference Line if zero falls between ticks */}
               {spansZero && !yAxis.ticks.includes(0) && (
                 <g>
                   <line
@@ -903,23 +744,23 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                     x2={svgWidth - padRight}
                     y1={yZero}
                     y2={yZero}
-                    stroke="rgba(244,240,225,0.28)"
-                    strokeWidth={1.2}
+                    stroke="rgba(244,240,225,0.22)"
+                    strokeWidth={1}
                     strokeDasharray="4 4"
                   />
                   <text
-                    x={padLeft - 8}
+                    x={padLeft - 10}
                     y={yZero + 3.5}
                     textAnchor="end"
-                    className="font-mono text-[10px]"
-                    fill="rgba(244,240,225,0.75)"
+                    className="text-[11px] tabular-nums"
+                    fill="rgba(244,240,225,0.7)"
                   >
                     $0
                   </text>
                 </g>
               )}
 
-              {/* Split Area Fills */}
+              {/* Soft Split Area Fill */}
               {!allNegative && (
                 <path
                   d={areaPath}
@@ -935,35 +776,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                 />
               )}
 
-              {/* Optional Assets & Debts Breakdown Curves */}
-              {showBreakdown && hasBreakdownData && (
-                <g className="pointer-events-none">
-                  {assetsPath && (
-                    <path
-                      d={assetsPath}
-                      fill="none"
-                      stroke="#00A896"
-                      strokeWidth={1.5}
-                      strokeOpacity={0.55}
-                      strokeDasharray="4 3"
-                      strokeLinecap="round"
-                    />
-                  )}
-                  {debtsPath && (
-                    <path
-                      d={debtsPath}
-                      fill="none"
-                      stroke="#E06C84"
-                      strokeWidth={1.5}
-                      strokeOpacity={0.7}
-                      strokeDasharray="4 3"
-                      strokeLinecap="round"
-                    />
-                  )}
-                </g>
-              )}
-
-              {/* Split Primary Net Worth Stroke (dashed across multi-month gaps when contiguous months exist) */}
+              {/* Smooth Monotone Line (dashed across skipped months) */}
               {segments.map((seg) => {
                 const isGap =
                   hasContiguousSegments &&
@@ -977,9 +790,9 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                         d={seg.d}
                         fill="none"
                         stroke="#00A896"
-                        strokeWidth={isGap ? 1.8 : 2.4}
-                        strokeOpacity={isGap ? 0.65 : 1}
-                        strokeDasharray={isGap ? "5 4" : undefined}
+                        strokeWidth={isGap ? 1.5 : 2}
+                        strokeOpacity={isGap ? 0.55 : 0.95}
+                        strokeDasharray={isGap ? "4 4" : undefined}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         clipPath={`url(#${chartId}-clip-above)`}
@@ -990,9 +803,9 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                         d={seg.d}
                         fill="none"
                         stroke="#E06C84"
-                        strokeWidth={isGap ? 1.8 : 2.4}
-                        strokeOpacity={isGap ? 0.65 : 1}
-                        strokeDasharray={isGap ? "5 4" : undefined}
+                        strokeWidth={isGap ? 1.5 : 2}
+                        strokeOpacity={isGap ? 0.55 : 0.95}
+                        strokeDasharray={isGap ? "4 4" : undefined}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         clipPath={`url(#${chartId}-clip-below)`}
@@ -1002,52 +815,21 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                 );
               })}
 
-              {/* Subtle Data Nodes (shown for compact series <= 14 points) */}
-              {plottedPoints.length <= 14 &&
-                plottedPoints.map((pt) => {
-                  const isHovered = hoveredPlotted?.monthKey === pt.monthKey;
-                  const isActiveMonth = pt.monthKey === activeMonthKey;
-                  if (isHovered || isActiveMonth) return null;
-                  return (
-                    <circle
-                      key={`dot-${pt.monthKey}`}
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={2.5}
-                      fill="#141414"
-                      stroke={pt.value >= 0 ? "#00A896" : "#E06C84"}
-                      strokeWidth={1.6}
-                    />
-                  );
-                })}
-
-              {/* Persistent Marker for Currently Viewed Dashboard Month */}
+              {/* Quiet Marker for Currently Viewed Dashboard Month */}
               {activeDashboardPlotted &&
                 hoveredPlotted?.monthKey !== activeDashboardPlotted.monthKey && (
-                  <g className="pointer-events-none">
-                    <circle
-                      cx={activeDashboardPlotted.x}
-                      cy={activeDashboardPlotted.y}
-                      r={7}
-                      fill={
-                        activeDashboardPlotted.value >= 0
-                          ? "#00A896"
-                          : "#E06C84"
-                      }
-                      fillOpacity={0.18}
-                    />
-                    <circle
-                      cx={activeDashboardPlotted.x}
-                      cy={activeDashboardPlotted.y}
-                      r={4}
-                      fill="#141414"
-                      stroke="#f4f0e1"
-                      strokeWidth={1.8}
-                    />
-                  </g>
+                  <circle
+                    cx={activeDashboardPlotted.x}
+                    cy={activeDashboardPlotted.y}
+                    r={3.5}
+                    fill="#141414"
+                    stroke="#f4f0e1"
+                    strokeWidth={1.75}
+                    className="pointer-events-none"
+                  />
                 )}
 
-              {/* Hover Crosshair & Glowing 3-Layer Active Point */}
+              {/* Hover Crosshair & Crisp Active Dot */}
               {hoveredPlotted && (
                 <g className="pointer-events-none">
                   <line
@@ -1055,54 +837,23 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                     x2={hoveredPlotted.x}
                     y1={padTop}
                     y2={plotBottom}
-                    stroke="rgba(244,240,225,0.22)"
+                    stroke="rgba(244,240,225,0.18)"
                     strokeWidth={1}
-                    strokeDasharray="4 4"
                   />
-
-                  {showBreakdown &&
-                    hoveredPlotted.assetsY !== undefined && (
-                      <circle
-                        cx={hoveredPlotted.x}
-                        cy={hoveredPlotted.assetsY}
-                        r={3.5}
-                        fill="#141414"
-                        stroke="#00A896"
-                        strokeWidth={1.8}
-                      />
-                    )}
-                  {showBreakdown &&
-                    hoveredPlotted.debtsY !== undefined && (
-                      <circle
-                        cx={hoveredPlotted.x}
-                        cy={hoveredPlotted.debtsY}
-                        r={3.5}
-                        fill="#141414"
-                        stroke="#E06C84"
-                        strokeWidth={1.8}
-                      />
-                    )}
-
                   <circle
                     cx={hoveredPlotted.x}
                     cy={hoveredPlotted.y}
-                    r={10}
+                    r={7}
                     fill={hoveredPlotted.value >= 0 ? "#00A896" : "#E06C84"}
-                    fillOpacity={0.22}
+                    fillOpacity={0.2}
                   />
                   <circle
                     cx={hoveredPlotted.x}
                     cy={hoveredPlotted.y}
-                    r={5}
-                    fill={hoveredPlotted.value >= 0 ? "#00A896" : "#E06C84"}
-                    stroke="#141414"
-                    strokeWidth={2}
-                  />
-                  <circle
-                    cx={hoveredPlotted.x}
-                    cy={hoveredPlotted.y}
-                    r={2.2}
+                    r={3.75}
                     fill="#f4f0e1"
+                    stroke={hoveredPlotted.value >= 0 ? "#00A896" : "#E06C84"}
+                    strokeWidth={2}
                   />
                 </g>
               )}
@@ -1121,11 +872,11 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                     x={pt.x}
                     y={svgHeight - 6}
                     textAnchor="middle"
-                    className="font-mono text-[10px] sm:text-[11px]"
+                    className="text-[11px] tabular-nums"
                     fill={
                       isHighlighted
-                        ? "#f4f0e1"
-                        : "rgba(244,240,225,0.45)"
+                        ? "rgba(244,240,225,0.9)"
+                        : "rgba(244,240,225,0.4)"
                     }
                   >
                     {label}
@@ -1134,45 +885,38 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
               })}
             </svg>
 
-            {/* Floating Dark Tooltip */}
+            {/* Warm Charcoal Tooltip */}
             {hoveredPlotted && (
               <div
-                className="pointer-events-none absolute top-2 z-20 min-w-[176px] max-w-[225px] rounded-xl border border-[#f4f0e1]/15 bg-[#1E2228]/95 px-3 py-2.5 text-xs text-[#f4f0e1] shadow-2xl backdrop-blur-sm transition-transform duration-75"
+                className="pointer-events-none absolute top-2 z-20 min-w-[168px] rounded-lg border border-[#f4f0e1]/[0.12] bg-[#1b1a17]/95 px-3 py-2 text-xs text-[#f4f0e1] shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-sm"
                 style={{
                   left:
                     hoveredPlotted.x > svgWidth * 0.58
-                      ? Math.max(8, hoveredPlotted.x - 208)
-                      : Math.min(svgWidth - 196, hoveredPlotted.x + 14),
+                      ? Math.max(8, hoveredPlotted.x - 192)
+                      : Math.min(svgWidth - 182, hoveredPlotted.x + 14),
                 }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[#f4f0e1]/75">
-                    {formatMonthKeyLong(hoveredPlotted.monthKey)}
-                  </span>
-                  {hoveredPlotted.monthKey === activeMonthKey && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#00A896]">
-                      Viewing
-                    </span>
-                  )}
+                <div className="text-[#f4f0e1]/55">
+                  {formatMonthKeyLong(hoveredPlotted.monthKey)}
                 </div>
 
-                <div className="mt-1 font-mono text-base font-bold tabular-nums text-[#f4f0e1]">
+                <div className="mt-0.5 text-sm font-semibold tabular-nums text-[#f4f0e1]">
                   {formatCurrency(hoveredPlotted.value)}
                 </div>
 
                 {momChange && (
                   <div
-                    className={`mt-0.5 font-mono text-[11px] tabular-nums ${
+                    className={`mt-0.5 text-[11px] tabular-nums ${
                       momChange.direction === "up"
                         ? "text-[#00A896]"
                         : momChange.direction === "down"
                           ? "text-[#E06C84]"
-                          : "text-[#f4f0e1]/55"
+                          : "text-[#f4f0e1]/50"
                     }`}
                   >
                     {momChange.formattedDelta}
                     {momChange.badgeText ? ` (${momChange.badgeText})` : ""}{" "}
-                    <span className="text-[#f4f0e1]/45">
+                    <span className="text-[#f4f0e1]/40">
                       vs {formatMonthKeyCompact(momChange.prevMonthKey)}
                     </span>
                   </div>
@@ -1180,29 +924,23 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
 
                 {(hoveredPlotted.assets !== undefined ||
                   hoveredPlotted.debts !== undefined) && (
-                  <div className="mt-2 space-y-1 border-t border-[#f4f0e1]/10 pt-1.5 font-mono text-[11px] tabular-nums">
+                  <div className="mt-1.5 space-y-0.5 border-t border-[#f4f0e1]/[0.08] pt-1.5 text-[11px] tabular-nums">
                     {hoveredPlotted.assets !== undefined && (
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[#f4f0e1]/55">Assets</span>
-                        <span className="text-[#00A896]">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#f4f0e1]/45">Assets</span>
+                        <span className="text-[#f4f0e1]/85">
                           {formatCurrency(hoveredPlotted.assets)}
                         </span>
                       </div>
                     )}
                     {hoveredPlotted.debts !== undefined && (
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-[#f4f0e1]/55">Debts</span>
-                        <span className="text-[#E06C84]">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#f4f0e1]/45">Debts</span>
+                        <span className="text-[#f4f0e1]/85">
                           {formatCurrency(hoveredPlotted.debts)}
                         </span>
                       </div>
                     )}
-                  </div>
-                )}
-
-                {hoveredPlotted.monthKey !== activeMonthKey && (
-                  <div className="mt-2 border-t border-[#f4f0e1]/10 pt-1.5 text-[10px] text-[#f4f0e1]/45">
-                    Click point to view month →
                   </div>
                 )}
               </div>
