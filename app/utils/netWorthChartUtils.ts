@@ -1,6 +1,6 @@
 import { TableData } from "../types";
 
-export type RangePreset = "3M" | "6M" | "YTD" | "1Y" | "2Y" | "ALL" | "CUSTOM";
+export type RangePreset = "6M" | "1Y" | "2Y" | "ALL" | "CUSTOM";
 export type PresetKey = Exclude<RangePreset, "CUSTOM">;
 
 export interface CustomDateRange {
@@ -152,20 +152,8 @@ export interface PresetOption {
 
 export function getPresetOptions(data: TableData[]): PresetOption[] {
   const span = getCalendarSpanMonths(data);
-  const latest = data[data.length - 1];
-  const latestYear = latest ? parseMonthKeyParts(latest.monthKey)?.year : null;
-  const ytdCount = latestYear
-    ? data.filter((d) => parseMonthKeyParts(d.monthKey)?.year === latestYear)
-        .length
-    : 0;
 
-  const options: PresetOption[] = [
-    {
-      key: "3M",
-      label: "3M",
-      enabled: data.length >= 2 && span >= 3,
-      reason: "Need at least 3 months of history",
-    },
+  return [
     {
       key: "6M",
       label: "6M",
@@ -173,35 +161,23 @@ export function getPresetOptions(data: TableData[]): PresetOption[] {
       reason: "Need at least 4 months of history",
     },
     {
-      key: "YTD",
-      label: "YTD",
-      enabled: ytdCount >= 2,
-      reason: "Need at least 2 months in the latest year",
-    },
-    {
       key: "1Y",
       label: "1Y",
       enabled: data.length >= 2 && span >= 7,
       reason: "Need at least 7 months of history",
     },
-  ];
-
-  if (span > 12) {
-    options.push({
+    {
       key: "2Y",
       label: "2Y",
       enabled: data.length >= 2 && span >= 13,
       reason: "Need more than 1 year of history",
-    });
-  }
-
-  options.push({
-    key: "ALL",
-    label: "ALL",
-    enabled: data.length >= 1,
-  });
-
-  return options;
+    },
+    {
+      key: "ALL",
+      label: "ALL",
+      enabled: data.length >= 1,
+    },
+  ];
 }
 
 export function filterDataByRange(
@@ -226,24 +202,13 @@ export function filterDataByRange(
   const latest = data[data.length - 1];
   const latestIdx = monthKeyToIndex(latest.monthKey);
 
-  if (preset === "YTD") {
-    const latestYear = parseMonthKeyParts(latest.monthKey)?.year;
-    if (!latestYear) return data;
-    const janIdx = latestYear * 12;
-    return data.filter((d) => {
-      const idx = monthKeyToIndex(d.monthKey);
-      return idx >= janIdx && idx <= latestIdx;
-    });
-  }
-
-  const windowMonths: Record<"3M" | "6M" | "1Y" | "2Y", number> = {
-    "3M": 3,
+  const windowMonths: Record<"6M" | "1Y" | "2Y", number> = {
     "6M": 6,
     "1Y": 12,
     "2Y": 24,
   };
 
-  const months = windowMonths[preset as "3M" | "6M" | "1Y" | "2Y"] ?? 12;
+  const months = windowMonths[preset as "6M" | "1Y" | "2Y"] ?? 12;
   const startIdx = latestIdx - (months - 1);
   return data.filter((d) => {
     const idx = monthKeyToIndex(d.monthKey);
