@@ -177,7 +177,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
   const padLeft = isCompact ? 48 : 54;
   const padRight = 20;
   const padTop = 16;
-  const padBottom = 28;
+  const padBottom = 34;
   const plotWidth = Math.max(100, svgWidth - padLeft - padRight);
   const plotHeight = Math.max(80, svgHeight - padTop - padBottom);
   const plotBottom = padTop + plotHeight;
@@ -870,7 +870,7 @@ export function LineChart({ tableData, activeMonthKey }: Readonly<Props>) {
                   <text
                     key={`x-${pt.monthKey}`}
                     x={pt.x}
-                    y={svgHeight - 6}
+                    y={svgHeight - 8}
                     textAnchor="middle"
                     className="text-[11px] tabular-nums"
                     fill={

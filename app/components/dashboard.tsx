@@ -76,7 +76,7 @@ export default function Dashboard({
   return (
     <div className="z-10 w-full pb-8">
       <div className="w-full flex items-center justify-center flex-col">
-        <div className="w-full px-4 md:px-8 pt-4 md:pt-8 flex flex-wrap justify-center items-start gap-y-6">
+        <div className="w-full px-4 md:px-8 pt-4 md:pt-8 pb-6 md:pb-10 flex flex-wrap justify-center items-start gap-y-6">
           <div className="w-full lg:w-[30%] lg:min-w-[300px] lg:pr-6">
             <div className="space-y-6">
               <div className="space-y-2">
