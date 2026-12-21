@@ -118,16 +118,16 @@ export default async function UploadPage({ searchParams }: Props) {
           />
         </TabsContent>
         <TabsContent value="history">
-          <div className="mt-8 space-y-6">
-            <div>
-              <h2 className="text-xl font-bold mb-1">
-                Last 6 Months — Category Spending
+          <div className="mt-6 space-y-8">
+            <div className="space-y-1">
+              <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
+                Last 6 Months
               </h2>
-              <p className="text-xs text-gray-400">
-                Monthly categorical spend breakdown across your last 6 recorded statement periods
+              <p className="text-xs text-[#f4f0e1]/50">
+                Category breakdown across your last 6 statement periods
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
               {lastSixMonthly.map((monthInformation) => {
                 const spendingAmounts = monthInformation.spendingAmounts || [];
                 const monthTotal = spendingAmounts.reduce(
@@ -136,47 +136,49 @@ export default async function UploadPage({ searchParams }: Props) {
                 );
 
                 return (
-                  <div
+                  <section
                     key={monthInformation.statementMonth}
-                    className="p-4 sm:p-5 bg-[#141414] border border-white/10 rounded-lg space-y-3"
+                    className="space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-bold text-base text-[#f4f0e1]">
+                    <div className="flex items-baseline justify-between gap-2 pb-1">
+                      <h3 className="text-base font-semibold text-[#f4f0e1]">
                         {monthInformation.label}
                       </h3>
                       {spendingAmounts.length > 0 && (
-                        <span className="text-xs font-semibold text-[#00A896] bg-[#00A896]/10 px-2.5 py-0.5 rounded-full border border-[#00A896]/20 font-mono tabular-nums">
-                          ${monthTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        <span className="text-sm font-medium text-[#f4f0e1]/60 tabular-nums">
+                          $
+                          {monthTotal.toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
                         </span>
                       )}
                     </div>
                     {spendingAmounts.length === 0 ? (
-                      <div className="text-sm text-gray-400 py-6 text-center">
+                      <div className="border-t border-[#f4f0e1]/15 py-6 text-sm text-[#f4f0e1]/40">
                         No spending recorded
                       </div>
                     ) : (
-                      <CategorySpendingTable data={spendingAmounts} />
+                      <CategorySpendingTable
+                        data={spendingAmounts}
+                        showTotal={false}
+                      />
                     )}
-                  </div>
+                  </section>
                 );
               })}
             </div>
           </div>
         </TabsContent>
         <TabsContent value="mean">
-          <div className="max-w-2xl mx-auto mt-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/10">
-              <div>
-                <h2 className="text-xl font-bold text-[#f4f0e1]">
-                  6 Month Category Average
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Normalized monthly average spending by category across the past 6 statement months
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#00A896] bg-[#00A896]/10 px-3 py-1 rounded-full border border-[#00A896]/20 font-mono tabular-nums">
-                Avg: ${last6Mean.reduce((sum, item) => sum + (item.amount > 0 ? item.amount : 0), 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/mo
-              </span>
+          <div className="max-w-2xl mt-6 space-y-5">
+            <div className="space-y-1">
+              <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
+                6 Month Category Average
+              </h2>
+              <p className="text-xs text-[#f4f0e1]/50">
+                Average monthly spending by category across the past 6 statement periods
+              </p>
             </div>
             <CategorySpendingTable data={last6Mean} />
           </div>

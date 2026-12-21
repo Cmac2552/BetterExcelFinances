@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import {
   Popover,
@@ -29,6 +28,7 @@ export function NewTransactionRow({
   const [amount, setAmount] = useState<number>(0);
   const [category, setCategory] = useState<string>("");
   const [date, setDate] = useState<Date | undefined>(undefined);
+  const [dateOpen, setDateOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e?: React.MouseEvent) => {
@@ -52,7 +52,6 @@ export function NewTransactionRow({
         throw new Error("Date undefined");
       }
 
-      // reset inputs
       setDate(undefined);
       if (descriptionRef.current) descriptionRef.current.value = "";
       setAmount(0);
@@ -66,40 +65,49 @@ export function NewTransactionRow({
   };
 
   return (
-    <tr>
-      <td className="py-2 px-4 border-b">
-        <Popover>
+    <tr className="bg-[#f4f0e1]/[0.02]">
+      <td className="py-2.5 pr-3 whitespace-nowrap">
+        <Popover open={dateOpen} onOpenChange={setDateOpen}>
           <PopoverTrigger asChild>
-            <Button variant="primary">
-              <CalendarIcon />
-              {date ? (
-                <span>{format(date, "MM/dd/yyyy")}</span>
-              ) : (
-                <span>Pick a date</span>
-              )}
-            </Button>
+            <button
+              type="button"
+              className={`inline-flex h-9 items-center gap-2 rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-2.5 text-xs font-medium transition-colors hover:border-[#f4f0e1]/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
+                date ? "text-[#f4f0e1]" : "text-[#f4f0e1]/45"
+              }`}
+            >
+              <CalendarIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+              <span className="tabular-nums">
+                {date ? format(date, "M/d/yyyy") : "Date"}
+              </span>
+            </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0">
+          <PopoverContent
+            align="start"
+            className="w-auto p-0 bg-[#f4f0e1] text-black border-[#f4f0e1]/20"
+          >
             <Calendar
               mode="single"
               selected={date}
-              onSelect={setDate}
+              onSelect={(next) => {
+                setDate(next);
+                setDateOpen(false);
+              }}
               required
               className="bg-[#f4f0e1]"
             />
           </PopoverContent>
         </Popover>
       </td>
-      <td className="py-2 px-4 border-b">
+      <td className="py-2.5 px-3">
         <input
-          className="flex h-10 w-full rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          placeholder="Description"
+          className="flex h-9 w-full rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-3 py-1.5 text-sm text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/35 disabled:cursor-not-allowed disabled:opacity-50"
+          placeholder="Add transaction description…"
           ref={descriptionRef}
         />
       </td>
-      <td className="py-2 px-4 border-b ">
+      <td className="py-2.5 px-3">
         <NumericFormat
-          value={amount}
+          value={amount || ""}
           thousandSeparator={true}
           prefix="$"
           fixedDecimalScale={false}
@@ -108,29 +116,29 @@ export function NewTransactionRow({
           onValueChange={(vals) => {
             setAmount(vals.floatValue ?? 0);
           }}
-          placeholder="Amount"
-          className="flex h-10 rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 w-4/5"
+          placeholder="$0.00"
+          className="flex h-9 w-28 ml-auto rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-2.5 py-1.5 text-right text-sm tabular-nums text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/35 disabled:cursor-not-allowed disabled:opacity-50"
         />
       </td>
-      <td className="py-2 px-4 border-b w-[15rem]">
+      <td className="py-2.5 px-3 w-[14rem]">
         <CategoryCombobox
           value={category}
           onChange={setCategory}
           options={categoryOptions}
           placeholder="Category"
           disabled={isLoading}
+          surface="input"
         />
       </td>
-      <td className="py-2 px-4 border-b">
-        <Button
+      <td className="py-2.5 pl-3 text-right">
+        <button
+          type="button"
           onClick={handleSubmit}
-          variant="secondary"
-          size={"sm"}
-          className="w-[4rem]"
-          disabled={isLoading}
+          disabled={isLoading || !date}
+          className="inline-flex h-8 items-center justify-center rounded-md bg-[#f4f0e1]/[0.12] px-3 text-xs font-medium text-[#f4f0e1] transition-colors hover:bg-[#f4f0e1] hover:text-[#141414] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
         >
           Add
-        </Button>
+        </button>
       </td>
     </tr>
   );

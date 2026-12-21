@@ -364,32 +364,32 @@ export function DepthDonutChart({
           </div>
         </div>
 
-        {/* Right: Elevated Financial Table aligned with CategorySpendingTable */}
-        <div className="md:col-span-7 overflow-x-auto rounded-lg border border-white/10 bg-[#141414]">
-          <table className="w-full text-left">
+        {/* Right: Borderless Ledger Breakdown Table */}
+        <div className="md:col-span-7 overflow-x-auto">
+          <table className="w-full text-left border-collapse tabular-nums">
             <thead>
-              <tr className="border-b border-white/10 bg-white/[0.02]">
+              <tr className="border-b border-[#f4f0e1]/20">
                 <th
                   scope="col"
-                  className="py-2.5 px-3 sm:px-4 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
+                  className="py-2 pr-4 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50"
                 >
                   Category
                 </th>
                 <th
                   scope="col"
-                  className="py-2.5 px-2 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-16 sm:w-20"
+                  className="py-2 px-3 text-right text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-20"
                 >
                   Share
                 </th>
                 <th
                   scope="col"
-                  className="py-2.5 px-3 sm:px-4 text-right text-xs font-semibold text-gray-400 uppercase tracking-wider w-24 sm:w-32"
+                  className="py-2 pl-3 text-right text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-28"
                 >
                   Amount
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-[#f4f0e1]/[0.07]">
               {slices.map((slice) => {
                 const isSelected = selectedCategory === slice.category;
                 const isHovered = hoveredCategory === slice.category;
@@ -405,25 +405,25 @@ export function DepthDonutChart({
                     onMouseLeave={() => setHoveredCategory(null)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-white/10 text-white"
+                        ? "bg-[#f4f0e1]/[0.08] text-[#f4f0e1]"
                         : isHovered
-                        ? "bg-white/[0.04]"
-                        : "hover:bg-white/[0.03]"
+                        ? "bg-[#f4f0e1]/[0.04]"
+                        : "hover:bg-[#f4f0e1]/[0.03]"
                     }`}
                   >
-                    <td className="py-2.5 px-3 sm:px-4 text-sm font-medium text-[#f4f0e1]">
+                    <td className="py-2.5 pr-4 text-sm text-[#f4f0e1]/90">
                       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          className="w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: slice.palette.bright }}
                         />
                         <span className="break-words">{slice.category}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums">
+                    <td className="py-2.5 px-3 whitespace-nowrap text-xs text-right text-[#f4f0e1]/45">
                       {slice.percentage}%
                     </td>
-                    <td className="py-2.5 px-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1] tabular-nums font-mono">
+                    <td className="py-2.5 pl-3 whitespace-nowrap text-sm font-medium text-right text-[#f4f0e1]">
                       {formatCurrency(slice.amount)}
                     </td>
                   </tr>
@@ -431,14 +431,14 @@ export function DepthDonutChart({
               })}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-white/20 bg-white/[0.02]">
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-[#f4f0e1]">
+              <tr className="border-t border-[#f4f0e1]/20">
+                <td className="py-3 pr-4 whitespace-nowrap text-sm font-semibold text-[#f4f0e1]">
                   Total
                 </td>
-                <td className="py-3 px-2 sm:px-4 whitespace-nowrap text-xs text-right text-gray-400 tabular-nums font-medium">
+                <td className="py-3 px-3 whitespace-nowrap text-xs text-right text-[#f4f0e1]/45">
                   100%
                 </td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-sm font-bold text-right text-[#00A896] tabular-nums font-mono">
+                <td className="py-3 pl-3 whitespace-nowrap text-sm font-semibold text-right text-[#f4f0e1]">
                   {formatCurrency(calculatedTotal)}
                 </td>
               </tr>

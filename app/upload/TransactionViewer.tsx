@@ -4,11 +4,10 @@ import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Transaction } from "@prisma/client";
 import { changeCategory, deleteTransaction, updateTransaction } from "./actions";
-import { Button } from "@/components/ui/button";
 import { NewTransactionRow } from "./NewTransactionRow";
 import { CategoryCombobox } from "./CategoryCombobox";
 import { NumericFormat } from "react-number-format";
-import { Check, Pencil, X } from "lucide-react";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -52,14 +51,12 @@ export function TransactionViewer({
   const [internalCategory, setInternalCategory] = useState<string>("ALL");
   const selectedCategory = controlledCategory ?? internalCategory;
 
-  // Inline amount editing state
   const [editingAmountId, setEditingAmountId] = useState<number | null>(null);
   const [editAmountValue, setEditAmountValue] = useState<number | undefined>(
     undefined
   );
   const [isSavingAmount, setIsSavingAmount] = useState(false);
 
-  // Optimistic edits so updated values show immediately while router.refresh() completes
   const [optimisticEdits, setOptimisticEdits] = useState<
     Record<number, { amount?: number; category?: string }>
   >({});
@@ -151,7 +148,6 @@ export function TransactionViewer({
     }
   };
 
-  // Union of user categories and any categories present on existing transactions
   const availableCategories = useMemo(() => {
     const set = new Set<string>(categoryOptions);
     for (const t of transactions) {
@@ -162,7 +158,6 @@ export function TransactionViewer({
     );
   }, [categoryOptions, transactions]);
 
-  // Count of transactions per category
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const t of transactions) {
@@ -172,7 +167,6 @@ export function TransactionViewer({
     return counts;
   }, [transactions]);
 
-  // Filtered transactions based on selected category
   const filteredTransactions = useMemo(() => {
     if (selectedCategory === "ALL") return transactions;
     return transactions.filter(
@@ -184,25 +178,26 @@ export function TransactionViewer({
     <div>
       {/* Header with inline Category Filter */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold">Transactions</h2>
-          {selectedCategory !== "ALL" && (
-            <span className="text-sm text-gray-400">
-              Filtered: <span className="text-white font-medium">{selectedCategory}</span>
-            </span>
-          )}
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
+            Transactions
+          </h2>
+          <span className="text-xs text-[#f4f0e1]/45 tabular-nums">
+            {filteredTransactions.length}
+            {selectedCategory !== "ALL" && ` in ${selectedCategory}`}
+          </span>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className="flex-1 sm:flex-none sm:w-[200px]">
+          <div className="flex-1 sm:flex-none sm:w-[210px]">
             <Select value={selectedCategory} onValueChange={handleSelectCategory}>
-              <SelectTrigger className="w-full bg-[#1E2228] border-gray-700 text-[#f4f0e1]">
+              <SelectTrigger className="w-full h-9 rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] text-sm text-[#f4f0e1] focus:ring-1 focus:ring-[#f4f0e1]">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
-              <SelectContent className="bg-[#f4f0e1]">
+              <SelectContent className="border border-[#f4f0e1]/[0.14] bg-[#1b1a17] text-[#f4f0e1]">
                 <SelectItem
                   value="ALL"
-                  className="focus:bg-transparent focus:border-black focus:border-2"
+                  className="focus:bg-[#f4f0e1]/[0.08] focus:text-[#f4f0e1]"
                 >
                   All Categories ({transactions.length})
                 </SelectItem>
@@ -210,7 +205,7 @@ export function TransactionViewer({
                   <SelectItem
                     key={`filter-${cat}`}
                     value={cat}
-                    className="focus:bg-transparent focus:border-black focus:border-2"
+                    className="focus:bg-[#f4f0e1]/[0.08] focus:text-[#f4f0e1]"
                   >
                     {cat} {categoryCounts[cat] ? `(${categoryCounts[cat]})` : ""}
                   </SelectItem>
@@ -220,19 +215,19 @@ export function TransactionViewer({
           </div>
 
           {selectedCategory !== "ALL" && (
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
+              type="button"
               onClick={() => handleSelectCategory("ALL")}
+              className="text-xs text-[#f4f0e1]/60 underline underline-offset-4 decoration-[#f4f0e1]/25 hover:text-[#f4f0e1] transition-colors"
             >
               Clear
-            </Button>
+            </button>
           )}
         </div>
       </div>
 
-      {/* Mobile stacked list matching original flat table style */}
-      <div className="md:hidden divide-y divide-gray-700 border-t border-gray-700">
+      {/* Mobile stacked list */}
+      <div className="md:hidden divide-y divide-[#f4f0e1]/[0.08] border-t border-[#f4f0e1]/20">
         {filteredTransactions.map((t) => {
           const isEditingAmount = editingAmountId === t.id;
           const displayAmount = optimisticEdits[t.id]?.amount ?? t.amount;
@@ -243,11 +238,11 @@ export function TransactionViewer({
             <div key={t.id} className="py-3 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm text-[#f4f0e1] break-words">
+                  <div className="text-sm text-[#f4f0e1]/90 break-words">
                     {t.description}
                   </div>
                   <div
-                    className="text-xs text-gray-400 mt-0.5"
+                    className="text-xs text-[#f4f0e1]/45 mt-0.5 tabular-nums"
                     suppressHydrationWarning
                   >
                     {formatDate(t.date)}
@@ -277,14 +272,14 @@ export function TransactionViewer({
                             cancelEditingAmount();
                           }
                         }}
-                        className="h-8 w-24 rounded-md border border-gray-600 bg-[#1E2228] px-2 py-1 text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
+                        className="h-8 w-24 rounded-md border border-[#f4f0e1]/20 bg-[#1b1a17] px-2 py-1 text-right text-sm tabular-nums text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
                       />
                       <button
                         type="button"
                         onClick={() => saveAmount(t)}
                         disabled={isSavingAmount}
                         title="Save amount"
-                        className="p-1 rounded text-emerald-400 hover:bg-emerald-950/50 transition-colors disabled:opacity-50"
+                        className="p-1 rounded text-[#00A896] hover:bg-[#00A896]/15 transition-colors disabled:opacity-50"
                       >
                         <Check className="w-4 h-4" />
                       </button>
@@ -293,7 +288,7 @@ export function TransactionViewer({
                         onClick={cancelEditingAmount}
                         disabled={isSavingAmount}
                         title="Cancel"
-                        className="p-1 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50"
+                        className="p-1 rounded text-[#f4f0e1]/50 hover:text-[#f4f0e1] hover:bg-[#f4f0e1]/10 transition-colors disabled:opacity-50"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -303,7 +298,7 @@ export function TransactionViewer({
                       type="button"
                       onClick={() => startEditingAmount(t)}
                       title="Tap to edit amount"
-                      className="tabular-nums font-mono text-sm text-[#f4f0e1]"
+                      className="tabular-nums text-sm font-medium text-[#f4f0e1]"
                     >
                       {formatCurrency(displayAmount)}
                     </button>
@@ -317,6 +312,7 @@ export function TransactionViewer({
                     value={displayCategory}
                     options={availableCategories}
                     onChange={(value) => handleCategoryUpdate(t, value)}
+                    surface="input"
                   />
                 </div>
                 <form
@@ -325,14 +321,13 @@ export function TransactionViewer({
                     router.refresh();
                   }}
                 >
-                  <Button
+                  <button
                     type="submit"
-                    variant="secondary"
-                    size="sm"
-                    className="w-[4rem]"
+                    aria-label={`Delete ${t.description}`}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[#f4f0e1]/40 hover:text-[#E06C84] hover:bg-[#7B0323]/20 transition-colors"
                   >
-                    Delete
-                  </Button>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </form>
               </div>
             </div>
@@ -340,19 +335,44 @@ export function TransactionViewer({
         })}
       </div>
 
-      {/* Original desktop table */}
+      {/* Desktop Borderless Ledger Table */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="min-w-full">
+        <table className="w-full text-left border-collapse tabular-nums">
           <thead>
-            <tr>
-              <th className="py-2 px-4 border-b text-left">Date</th>
-              <th className="py-2 px-4 border-b text-left">Description</th>
-              <th className="py-2 px-4 border-b text-left">Amount</th>
-              <th className="py-2 px-4 border-b text-left">Category</th>
-              <th className="py-2 px-4 border-b text-left">Actions</th>
+            <tr className="border-b border-[#f4f0e1]/20">
+              <th
+                scope="col"
+                className="py-2 pr-3 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-28"
+              >
+                Date
+              </th>
+              <th
+                scope="col"
+                className="py-2 px-3 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50"
+              >
+                Description
+              </th>
+              <th
+                scope="col"
+                className="py-2 px-3 text-right text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-36"
+              >
+                Amount
+              </th>
+              <th
+                scope="col"
+                className="py-2 px-3 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-[14rem]"
+              >
+                Category
+              </th>
+              <th
+                scope="col"
+                className="py-2 pl-3 text-right text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/50 w-16"
+              >
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[#f4f0e1]/[0.07]">
             <NewTransactionRow
               statementMonth={statementMonth}
               categoryOptions={availableCategories}
@@ -364,14 +384,22 @@ export function TransactionViewer({
                 optimisticEdits[t.id]?.category ?? t.category;
 
               return (
-                <tr key={t.id}>
-                  <td className="py-2 px-4 border-b" suppressHydrationWarning>
+                <tr
+                  key={t.id}
+                  className="group hover:bg-[#f4f0e1]/[0.025] transition-colors"
+                >
+                  <td
+                    className="py-2.5 pr-3 text-xs text-[#f4f0e1]/55 whitespace-nowrap"
+                    suppressHydrationWarning
+                  >
                     {formatDate(t.date)}
                   </td>
-                  <td className="py-2 px-4 border-b">{t.description}</td>
-                  <td className="py-2 px-4 border-b">
+                  <td className="py-2.5 px-3 text-sm text-[#f4f0e1]/90">
+                    {t.description}
+                  </td>
+                  <td className="py-2.5 px-3 text-right">
                     {isEditingAmount ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-end gap-1">
                         <NumericFormat
                           value={editAmountValue ?? ""}
                           thousandSeparator={true}
@@ -393,25 +421,25 @@ export function TransactionViewer({
                               cancelEditingAmount();
                             }
                           }}
-                          className="h-8 w-28 rounded-md border border-gray-600 bg-[#1E2228] px-2.5 py-1 text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
+                          className="h-8 w-24 rounded-md border border-[#f4f0e1]/20 bg-[#1b1a17] px-2 py-1 text-right text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
                         />
                         <button
                           type="button"
                           onClick={() => saveAmount(t)}
                           disabled={isSavingAmount}
                           title="Save amount"
-                          className="p-1 rounded text-emerald-400 hover:bg-emerald-950/50 transition-colors disabled:opacity-50"
+                          className="p-1 rounded text-[#00A896] hover:bg-[#00A896]/15 transition-colors disabled:opacity-50"
                         >
-                          <Check className="w-4 h-4" />
+                          <Check className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={cancelEditingAmount}
                           disabled={isSavingAmount}
                           title="Cancel"
-                          className="p-1 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50"
+                          className="p-1 rounded text-[#f4f0e1]/45 hover:text-[#f4f0e1] hover:bg-[#f4f0e1]/10 transition-colors disabled:opacity-50"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ) : (
@@ -419,37 +447,37 @@ export function TransactionViewer({
                         type="button"
                         onClick={() => startEditingAmount(t)}
                         title="Click to edit amount"
-                        className="group inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 -ml-1.5 hover:bg-white/10 transition-colors text-left"
+                        className="group/amt inline-flex items-center justify-end gap-1.5 rounded px-1.5 py-0.5 -mr-1.5 hover:bg-[#f4f0e1]/[0.07] transition-colors"
                       >
-                        <span className="tabular-nums font-mono">
+                        <Pencil className="w-3 h-3 text-[#f4f0e1]/40 opacity-0 group-hover/amt:opacity-100 transition-opacity" />
+                        <span className="text-sm font-medium text-[#f4f0e1]">
                           {formatCurrency(displayAmount)}
                         </span>
-                        <Pencil className="w-3 h-3 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity" />
                       </button>
                     )}
                   </td>
-                  <td className="py-2 px-4 border-b w-[15rem]">
+                  <td className="py-2 px-3 w-[14rem]">
                     <CategoryCombobox
                       value={displayCategory}
                       options={availableCategories}
                       onChange={(value) => handleCategoryUpdate(t, value)}
                     />
                   </td>
-                  <td className="py-2 px-4 border-b">
+                  <td className="py-2.5 pl-3 text-right">
                     <form
                       action={async () => {
                         await deleteTransaction(t.id);
                         router.refresh();
                       }}
                     >
-                      <Button
+                      <button
                         type="submit"
-                        variant="secondary"
-                        size="sm"
-                        className="w-[4rem]"
+                        title="Delete transaction"
+                        aria-label={`Delete ${t.description}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#f4f0e1]/30 opacity-60 group-hover:opacity-100 hover:text-[#E06C84] hover:bg-[#7B0323]/20 transition-all focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
                       >
-                        Delete
-                      </Button>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </form>
                   </td>
                 </tr>
