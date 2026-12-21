@@ -1,20 +1,52 @@
 import { FinancialSectionData, FinancialSectionItemData, TableData } from "../types";
 
 
-export const generateNewTableData = (update: {
+export const toUtcMonthKey = (date: Date): string => {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(
+    2,
+    "0"
+  )}`;
+};
+
+export const formatUtcMonthLabel = (date: Date): string => {
+  return `${monthNames[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+};
+
+export const upsertTableDataPoint = (
+  tableData: TableData[],
+  point: TableData
+): TableData[] => {
+  const existingIndex = tableData.findIndex(
+    (entry) => entry.monthKey === point.monthKey
+  );
+  if (existingIndex >= 0) {
+    return tableData.map((entry, idx) =>
+      idx === existingIndex ? { ...entry, ...point } : entry
+    );
+  }
+  return [...tableData, point].sort((a, b) =>
+    a.monthKey.localeCompare(b.monthKey)
+  );
+};
+
+export const generateNewTableData = (
+  update: {
     date: Date;
     sectionValue: number;
-  }, tableData: TableData[], date: Date) => {
-    return tableData.map((monthData) => {
-      if (
-        monthData?.month ===
-        monthNames[date.getUTCMonth()] + " " + date.getUTCFullYear()
-      ) {
-        return { ...monthData, value: update.sectionValue };
-      }
-      return monthData;
-    });
-  };
+    assets?: number;
+    debts?: number;
+  },
+  tableData: TableData[],
+  date: Date
+) => {
+  return upsertTableDataPoint(tableData, {
+    monthKey: toUtcMonthKey(date),
+    month: formatUtcMonthLabel(date),
+    value: Math.round(update.sectionValue),
+    ...(update.assets !== undefined ? { assets: Math.round(update.assets) } : {}),
+    ...(update.debts !== undefined ? { debts: Math.round(update.debts) } : {}),
+  });
+};
 
   export const gatherDataForMonth = (
       sectionsToProcess: FinancialSectionData[]
