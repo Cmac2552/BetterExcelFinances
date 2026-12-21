@@ -8,7 +8,8 @@ import {
 } from "./actions";
 import { UploadForm } from "./UploadForm";
 import { CurrentMonthView } from "./CurrentMonthView";
-import { CategorySpendingTable } from "./CategorySpendingTable";
+import { SixMonthHistoryView } from "./SixMonthHistoryView";
+import { SixMonthAverageView } from "./SixMonthAverageView";
 import { CategoryModal } from "./CategoryModal";
 import { Transaction } from "@prisma/client";
 import { DateChange } from "./dateChange";
@@ -118,70 +119,10 @@ export default async function UploadPage({ searchParams }: Props) {
           />
         </TabsContent>
         <TabsContent value="history">
-          <div className="mt-6 space-y-8">
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
-                Last 6 Months
-              </h2>
-              <p className="text-xs text-[#f4f0e1]/50">
-                Category breakdown across your last 6 statement periods
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10">
-              {lastSixMonthly.map((monthInformation) => {
-                const spendingAmounts = monthInformation.spendingAmounts || [];
-                const monthTotal = spendingAmounts.reduce(
-                  (sum, item) => sum + (item.amount > 0 ? item.amount : 0),
-                  0
-                );
-
-                return (
-                  <section
-                    key={monthInformation.statementMonth}
-                    className="space-y-3"
-                  >
-                    <div className="flex items-baseline justify-between gap-2 pb-1">
-                      <h3 className="text-base font-semibold text-[#f4f0e1]">
-                        {monthInformation.label}
-                      </h3>
-                      {spendingAmounts.length > 0 && (
-                        <span className="text-sm font-medium text-[#f4f0e1]/60 tabular-nums">
-                          $
-                          {monthTotal.toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      )}
-                    </div>
-                    {spendingAmounts.length === 0 ? (
-                      <div className="border-t border-[#f4f0e1]/15 py-6 text-sm text-[#f4f0e1]/40">
-                        No spending recorded
-                      </div>
-                    ) : (
-                      <CategorySpendingTable
-                        data={spendingAmounts}
-                        showTotal={false}
-                      />
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          </div>
+          <SixMonthHistoryView months={lastSixMonthly} />
         </TabsContent>
         <TabsContent value="mean">
-          <div className="max-w-2xl mt-6 space-y-5">
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
-                6 Month Category Average
-              </h2>
-              <p className="text-xs text-[#f4f0e1]/50">
-                Average monthly spending by category across the past 6 statement periods
-              </p>
-            </div>
-            <CategorySpendingTable data={last6Mean} />
-          </div>
+          <SixMonthAverageView meanData={last6Mean} months={lastSixMonthly} />
         </TabsContent>
       </Tabs>
     </main>
