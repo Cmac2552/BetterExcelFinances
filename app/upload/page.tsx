@@ -77,35 +77,35 @@ export default async function UploadPage({ searchParams }: Props) {
   return (
     <main className="container mx-auto p-4 text-[#f4f0e1]">
       <Tabs defaultValue="current" className="w-full">
-        <TabsList className="mb-6 flex h-auto w-full justify-start gap-5 sm:gap-7 rounded-none border-b border-[#f4f0e1]/[0.1] bg-transparent p-0">
-          <TabsTrigger
-            value="current"
-            className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
-          >
-            Current Month
-          </TabsTrigger>
-          <TabsTrigger
-            value="history"
-            className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
-          >
-            6 Month History
-          </TabsTrigger>
-          <TabsTrigger
-            value="mean"
-            className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
-          >
-            6 Month Average
-          </TabsTrigger>
-        </TabsList>
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#f4f0e1]/[0.1]">
+          <TabsList className="flex h-auto w-full sm:w-auto justify-start gap-5 sm:gap-7 rounded-none bg-transparent p-0">
+            <TabsTrigger
+              value="current"
+              className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
+            >
+              Current Month
+            </TabsTrigger>
+            <TabsTrigger
+              value="history"
+              className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
+            >
+              6 Month History
+            </TabsTrigger>
+            <TabsTrigger
+              value="mean"
+              className="-mb-px rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2.5 pt-1 text-xs sm:text-sm font-medium text-[#f4f0e1]/50 shadow-none transition-colors hover:text-[#f4f0e1]/85 focus-visible:ring-1 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-0 data-[state=active]:border-[#f4f0e1] data-[state=active]:bg-transparent data-[state=active]:text-[#f4f0e1] data-[state=active]:shadow-none"
+            >
+              6 Month Average
+            </TabsTrigger>
+          </TabsList>
+
+          <DateChange currentMonth={currentMonth} currentYear={currentYear} />
+        </div>
         <TabsContent value="current">
           <div className="mb-8">
             <h1 className="text-2xl font-bold mb-4">Upload CSV</h1>
             <UploadForm statementMonth={statementMonth}>
               <div className="flex flex-wrap items-center gap-3">
-                <DateChange
-                  currentMonth={currentMonth}
-                  currentYear={currentYear}
-                />
                 <CategoryModal />
               </div>
             </UploadForm>

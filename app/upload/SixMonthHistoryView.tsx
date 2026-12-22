@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { MonthCategorySpending } from "@/app/types/financial";
 
 interface Props {
@@ -32,14 +31,7 @@ function shortMonthLabel(label: string): string {
   return label;
 }
 
-function parseStatementMonthHref(statementMonth: string): string {
-  const [m, y] = statementMonth.split("-");
-  if (m && y) return `/upload?month=${m}&year=${y}`;
-  return "/upload";
-}
-
 export function SixMonthHistoryView({ months }: Readonly<Props>) {
-  const router = useRouter();
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
 
   // Display chronologically oldest -> newest so time reads left-to-right
@@ -148,7 +140,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
             6-Month Spending History
           </h2>
           <p className="text-xs text-[#f4f0e1]/50">
-            Monthly totals and category spikes across your last 6 statement periods · click a month to open it
+            Monthly totals and category spikes across your last 6 statement periods
           </p>
         </div>
 
@@ -200,13 +192,8 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                     onMouseLeave={() => setHoveredMonthIdx(null)}
                     className="pb-2 px-2.5 text-center text-xs font-semibold whitespace-nowrap min-w-[88px]"
                   >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        router.push(parseStatementMonthHref(m.statementMonth))
-                      }
-                      title={`View ${m.label} (${formatCurrency(total)})`}
-                      className={`transition-colors focus-visible:outline-none ${
+                    <span
+                      className={`transition-colors ${
                         total === 0
                           ? "text-[#f4f0e1]/20 font-normal"
                           : isHovered
@@ -219,7 +206,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                       }`}
                     >
                       {total > 0 ? formatCurrency(total, 0) : "—"}
-                    </button>
+                    </span>
                   </th>
                 );
               })}
@@ -298,13 +285,8 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                           style={{ bottom: `${avgLineBottomPx}px` }}
                         />
                       )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          router.push(parseStatementMonthHref(m.statementMonth))
-                        }
-                        title={`View ${m.label} (${formatCurrency(total)})`}
-                        className={`relative z-0 w-10 sm:w-11 h-full rounded-t-sm flex items-end overflow-hidden transition-colors focus-visible:outline-none ${
+                      <div
+                        className={`relative z-0 w-10 sm:w-11 h-full rounded-t-sm flex items-end overflow-hidden transition-colors ${
                           isHovered
                             ? "bg-[#f4f0e1]/[0.06]"
                             : "bg-[#f4f0e1]/[0.03]"
@@ -320,7 +302,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                             style={{ height: `${barHeightPx}px` }}
                           />
                         )}
-                      </button>
+                      </div>
                     </div>
                   </th>
                 );
@@ -347,15 +329,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                       : "text-[#f4f0e1]/50"
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(parseStatementMonthHref(m.statementMonth))
-                    }
-                    className="hover:underline underline-offset-4"
-                  >
-                    {shortMonthLabel(m.label)}
-                  </button>
+                  {shortMonthLabel(m.label)}
                 </th>
               ))}
             </tr>
