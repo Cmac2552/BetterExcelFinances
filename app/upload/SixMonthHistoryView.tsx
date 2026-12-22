@@ -17,12 +17,11 @@ function formatCurrency(amount: number, decimals = 2): string {
   }).format(amount);
 }
 
-function formatCompact(amount: number): string {
-  if (amount >= 1000) {
-    const scaled = amount / 1000;
-    return `$${scaled.toFixed(scaled >= 10 ? 1 : 2).replace(/\.?0+$/, "")}k`;
-  }
-  return `$${Math.round(amount)}`;
+function formatSignedCurrency(delta: number): string {
+  const abs = Math.abs(Math.round(delta)).toLocaleString("en-US");
+  if (delta > 0) return `+$${abs}`;
+  if (delta < 0) return `-$${abs}`;
+  return "$0";
 }
 
 function shortMonthLabel(label: string): string {
@@ -123,11 +122,21 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
     );
   }
 
-  // Max bar height in px inside the 112px bar track (leaves room for value label above)
-  const BAR_TRACK_PX = 84;
+  const BAR_TRACK_PX = 76;
   const avgLineBottomPx =
     maxMonthTotal > 0
       ? Math.round((avgMonthlyTotal / maxMonthTotal) * BAR_TRACK_PX)
+      : 0;
+
+  const hoveredTotal =
+    hoveredMonthIdx !== null ? monthTotals[hoveredMonthIdx] : null;
+  const hoveredDelta =
+    hoveredTotal !== null && hoveredTotal > 0 && avgMonthlyTotal > 0
+      ? hoveredTotal - avgMonthlyTotal
+      : null;
+  const hoveredDeltaRatio =
+    hoveredDelta !== null && avgMonthlyTotal > 0
+      ? hoveredDelta / avgMonthlyTotal
       : 0;
 
   return (
@@ -161,17 +170,94 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
         </div>
       </div>
 
-      {/* Unified Table with Column-Aligned Monthly Total Bars in Header */}
+      {/* Unified Table: Pinned Top Value Rail -> Subtle Full-Height Track + Bar -> Month -> Matrix */}
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse tabular-nums">
           <thead>
-            {/* Bar Chart Row — Aligned Directly Over Each Month Column */}
+            {/* Row 1: Pinned Flat Top Value Rail */}
+            <tr>
+              <th
+                scope="col"
+                className="sticky left-0 z-10 bg-[#141414] pb-2 pr-4 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/40 min-w-[140px]"
+              >
+                Total
+              </th>
+              {chronologicalMonths.map((m, idx) => {
+                const total = monthTotals[idx];
+                const deltaRatio =
+                  avgMonthlyTotal > 0
+                    ? (total - avgMonthlyTotal) / avgMonthlyTotal
+                    : 0;
+                const isHigh = total > 0 && deltaRatio > 0.12;
+                const isLow = total > 0 && deltaRatio < -0.12;
+                const isHovered = hoveredMonthIdx === idx;
+
+                return (
+                  <th
+                    key={`val-${m.statementMonth}`}
+                    scope="col"
+                    onMouseEnter={() => setHoveredMonthIdx(idx)}
+                    onMouseLeave={() => setHoveredMonthIdx(null)}
+                    className="pb-2 px-2.5 text-center text-xs font-semibold whitespace-nowrap min-w-[88px]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        router.push(parseStatementMonthHref(m.statementMonth))
+                      }
+                      title={`View ${m.label} (${formatCurrency(total)})`}
+                      className={`transition-colors focus-visible:outline-none ${
+                        total === 0
+                          ? "text-[#f4f0e1]/20 font-normal"
+                          : isHovered
+                            ? "text-[#f4f0e1]"
+                            : isHigh
+                              ? "text-[#E06C84]"
+                              : isLow
+                                ? "text-[#00A896]"
+                                : "text-[#f4f0e1]/75"
+                      }`}
+                    >
+                      {total > 0 ? formatCurrency(total, 0) : "—"}
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+
+            {/* Row 2: Subtle Full-Height Vertical Track + Rising Bar + Avg Reference Line */}
             <tr className="border-b border-[#f4f0e1]/[0.1]">
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-[#141414] align-bottom pb-2 pr-4 text-left text-[11px] font-medium uppercase tracking-wider text-[#f4f0e1]/35 min-w-[140px]"
+                className="sticky left-0 z-10 bg-[#141414] align-bottom pb-2 pr-4 text-left font-normal"
               >
-                Monthly
+                {hoveredDelta !== null ? (
+                  <div className="space-y-0.5">
+                    <div
+                      className={`text-xs font-medium ${
+                        hoveredDeltaRatio > 0.12
+                          ? "text-[#E06C84]"
+                          : hoveredDeltaRatio < -0.12
+                            ? "text-[#00A896]"
+                            : "text-[#f4f0e1]/70"
+                      }`}
+                    >
+                      {formatSignedCurrency(hoveredDelta)}
+                    </div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#f4f0e1]/35">
+                      vs avg
+                    </div>
+                  </div>
+                ) : avgMonthlyTotal > 0 ? (
+                  <div className="space-y-0.5">
+                    <div className="text-xs text-[#f4f0e1]/55">
+                      {formatCurrency(avgMonthlyTotal, 0)}
+                    </div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#f4f0e1]/35">
+                      6-mo avg
+                    </div>
+                  </div>
+                ) : null}
               </th>
               {chronologicalMonths.map((m, idx) => {
                 const total = monthTotals[idx];
@@ -199,16 +285,16 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                     scope="col"
                     onMouseEnter={() => setHoveredMonthIdx(idx)}
                     onMouseLeave={() => setHoveredMonthIdx(null)}
-                    className="px-2.5 pt-2 pb-0 align-bottom font-normal min-w-[88px]"
+                    className="px-2.5 pt-0 pb-0 align-bottom font-normal"
                   >
                     <div
                       className="relative -mx-2.5 px-2.5 flex flex-col items-center justify-end"
-                      style={{ height: `${BAR_TRACK_PX + 28}px` }}
+                      style={{ height: `${BAR_TRACK_PX}px` }}
                     >
                       {avgMonthlyTotal > 0 && (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-[#f4f0e1]/30"
+                          className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-[#f4f0e1]/25"
                           style={{ bottom: `${avgLineBottomPx}px` }}
                         />
                       )}
@@ -218,31 +304,22 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                           router.push(parseStatementMonthHref(m.statementMonth))
                         }
                         title={`View ${m.label} (${formatCurrency(total)})`}
-                        className="w-full flex flex-col items-center justify-end focus-visible:outline-none"
+                        className={`relative z-0 w-10 sm:w-11 h-full rounded-t-sm flex items-end overflow-hidden transition-colors focus-visible:outline-none ${
+                          isHovered
+                            ? "bg-[#f4f0e1]/[0.06]"
+                            : "bg-[#f4f0e1]/[0.03]"
+                        }`}
                       >
-                        <span
-                          className={`relative z-20 mb-1.5 rounded-sm bg-[#141414] px-1 text-center text-[11px] leading-tight tabular-nums transition-colors ${
-                            total === 0
-                              ? "text-[#f4f0e1]/20"
-                              : isHovered
-                                ? "text-[#f4f0e1] font-medium"
-                                : isHigh
-                                  ? "text-[#E06C84]"
-                                  : isLow
-                                    ? "text-[#00A896]"
-                                    : "text-[#f4f0e1]/65"
-                          }`}
-                        >
-                          {total > 0 ? formatCompact(total) : "—"}
-                        </span>
-                        <div
-                          className={`relative z-0 w-10 sm:w-11 rounded-t-sm transition-all duration-150 ${barColor} ${
-                            isHovered
-                              ? "opacity-100 brightness-110"
-                              : "opacity-85"
-                          }`}
-                          style={{ height: `${barHeightPx}px` }}
-                        />
+                        {barHeightPx > 0 && (
+                          <div
+                            className={`w-full rounded-t-sm transition-all duration-150 ${barColor} ${
+                              isHovered
+                                ? "opacity-100 brightness-110"
+                                : "opacity-85"
+                            }`}
+                            style={{ height: `${barHeightPx}px` }}
+                          />
+                        )}
                       </button>
                     </div>
                   </th>
@@ -250,7 +327,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
               })}
             </tr>
 
-            {/* Column Labels Row */}
+            {/* Row 3: Month Labels */}
             <tr className="border-b border-[#f4f0e1]/20">
               <th
                 scope="col"
@@ -266,7 +343,7 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                   onMouseLeave={() => setHoveredMonthIdx(null)}
                   className={`py-2.5 px-2.5 text-center text-[11px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors ${
                     hoveredMonthIdx === idx
-                      ? "text-[#f4f0e1]"
+                      ? "text-[#f4f0e1] bg-[#f4f0e1]/[0.03]"
                       : "text-[#f4f0e1]/50"
                   }`}
                 >
