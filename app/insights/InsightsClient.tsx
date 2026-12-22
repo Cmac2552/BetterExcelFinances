@@ -172,19 +172,19 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
   return (
     <div className="container mx-auto max-w-5xl px-4 pb-16 pt-4 text-[#f4f0e1] space-y-6">
       {/* Header + Controls */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-gray-800 pb-6">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-widest text-gray-400">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-[#f4f0e1]/[0.1] pb-6">
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs font-medium uppercase tracking-widest text-[#f4f0e1]/45">
             Monthly Financial Health
           </p>
           <h2 className="text-3xl font-bold text-[#f4f0e1]">{monthLabel}</h2>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-[#f4f0e1]/55">
             Spending trends, core burn vs. one-offs, and monthly net worth
             movement.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
           {/* Month Switcher */}
           <MonthSwitcher
             year={currentYear}
@@ -199,16 +199,16 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
           <div
             role="group"
             aria-label="Insight tone"
-            className="inline-flex rounded-md border border-gray-700 bg-[#1E2228] p-0.5"
+            className="inline-flex h-9 items-center rounded-md border border-[#f4f0e1]/[0.14] bg-transparent p-0.5"
           >
             <button
               type="button"
               onClick={() => setTone("COACH")}
               disabled={isGenerating}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
+              className={`inline-flex h-full items-center gap-1.5 rounded px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                 tone === "COACH"
-                  ? "bg-[#f4f0e1] text-black"
-                  : "text-[#f4f0e1] hover:bg-gray-700/60"
+                  ? "bg-[#f4f0e1]/[0.12] text-[#f4f0e1]"
+                  : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
@@ -218,10 +218,10 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
               type="button"
               onClick={() => setTone("CFO")}
               disabled={isGenerating}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
+              className={`inline-flex h-full items-center gap-1.5 rounded px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                 tone === "CFO"
-                  ? "bg-[#f4f0e1] text-black"
-                  : "text-[#f4f0e1] hover:bg-gray-700/60"
+                  ? "bg-[#f4f0e1]/[0.12] text-[#f4f0e1]"
+                  : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
@@ -240,6 +240,7 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
             <Button
               variant="primary"
               size="default"
+              className="disabled:shadow-none"
               onClick={handleGenerate}
               disabled={
                 !initialData.readiness.isReady ||
