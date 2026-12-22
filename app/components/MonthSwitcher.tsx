@@ -85,7 +85,7 @@ export function MonthSwitcher({
             disabled={disabled}
             aria-label="Select month"
             className={cn(
-              "inline-flex items-center justify-center gap-2 rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] font-medium text-[#f4f0e1] tabular-nums hover:border-[#f4f0e1]/25 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] disabled:pointer-events-none disabled:opacity-40",
+              "inline-flex items-center justify-center gap-2 rounded-md border border-[#f4f0e1]/[0.14] bg-transparent font-medium text-[#f4f0e1] tabular-nums hover:border-[#f4f0e1]/30 hover:bg-[#f4f0e1]/[0.04] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] disabled:pointer-events-none disabled:opacity-40",
               styles.trigger,
               triggerClassName
             )}

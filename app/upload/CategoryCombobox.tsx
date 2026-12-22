@@ -78,7 +78,7 @@ export function CategoryCombobox({
           className={cn(
             "flex h-9 w-full items-center justify-between rounded-md px-2.5 py-1.5 text-sm text-[#f4f0e1] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] disabled:cursor-not-allowed disabled:opacity-50",
             surface === "input"
-              ? "border border-[#f4f0e1]/[0.12] bg-[#1b1a17] hover:border-[#f4f0e1]/25"
+              ? "border border-[#f4f0e1]/[0.14] bg-transparent hover:border-[#f4f0e1]/30 hover:bg-[#f4f0e1]/[0.04]"
               : "border border-transparent bg-transparent hover:border-[#f4f0e1]/[0.14] hover:bg-[#f4f0e1]/[0.04]",
             !value && "text-[#f4f0e1]/40",
             className

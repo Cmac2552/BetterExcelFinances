@@ -191,7 +191,7 @@ export function TransactionViewer({
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="flex-1 sm:flex-none sm:w-[210px]">
             <Select value={selectedCategory} onValueChange={handleSelectCategory}>
-              <SelectTrigger className="w-full h-9 rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] text-sm text-[#f4f0e1] focus:ring-1 focus:ring-[#f4f0e1]">
+              <SelectTrigger className="w-full h-9 rounded-md border border-[#f4f0e1]/[0.14] bg-transparent text-sm text-[#f4f0e1] hover:border-[#f4f0e1]/30 focus:ring-1 focus:ring-[#f4f0e1]">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
               <SelectContent className="border border-[#f4f0e1]/[0.14] bg-[#1b1a17] text-[#f4f0e1]">
@@ -272,7 +272,7 @@ export function TransactionViewer({
                             cancelEditingAmount();
                           }
                         }}
-                        className="h-8 w-24 rounded-md border border-[#f4f0e1]/20 bg-[#1b1a17] px-2 py-1 text-right text-sm tabular-nums text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
+                        className="h-8 w-24 rounded-md border border-[#f4f0e1]/25 bg-transparent px-2 py-1 text-right text-sm tabular-nums text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
                       />
                       <button
                         type="button"
@@ -421,7 +421,7 @@ export function TransactionViewer({
                               cancelEditingAmount();
                             }
                           }}
-                          className="h-8 w-24 rounded-md border border-[#f4f0e1]/20 bg-[#1b1a17] px-2 py-1 text-right text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
+                          className="h-8 w-24 rounded-md border border-[#f4f0e1]/25 bg-transparent px-2 py-1 text-right text-sm text-[#f4f0e1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
                         />
                         <button
                           type="button"

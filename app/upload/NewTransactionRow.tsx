@@ -65,13 +65,13 @@ export function NewTransactionRow({
   };
 
   return (
-    <tr className="bg-[#f4f0e1]/[0.02]">
+    <tr>
       <td className="py-2.5 pr-3 whitespace-nowrap">
         <Popover open={dateOpen} onOpenChange={setDateOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={`inline-flex h-9 items-center gap-2 rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-2.5 text-xs font-medium transition-colors hover:border-[#f4f0e1]/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
+              className={`inline-flex h-9 items-center gap-2 rounded-md border border-[#f4f0e1]/[0.14] bg-transparent px-2.5 text-xs font-medium transition-colors hover:border-[#f4f0e1]/30 hover:bg-[#f4f0e1]/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                 date ? "text-[#f4f0e1]" : "text-[#f4f0e1]/45"
               }`}
             >
@@ -100,7 +100,7 @@ export function NewTransactionRow({
       </td>
       <td className="py-2.5 px-3">
         <input
-          className="flex h-9 w-full rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-3 py-1.5 text-sm text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/35 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-9 w-full rounded-md border border-[#f4f0e1]/[0.14] bg-transparent px-3 py-1.5 text-sm text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/40 disabled:cursor-not-allowed disabled:opacity-50"
           placeholder="Add transaction description…"
           ref={descriptionRef}
         />
@@ -117,7 +117,7 @@ export function NewTransactionRow({
             setAmount(vals.floatValue ?? 0);
           }}
           placeholder="$0.00"
-          className="flex h-9 w-28 ml-auto rounded-md border border-[#f4f0e1]/[0.12] bg-[#1b1a17] px-2.5 py-1.5 text-right text-sm tabular-nums text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/35 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-9 w-28 ml-auto rounded-md border border-[#f4f0e1]/[0.14] bg-transparent px-2.5 py-1.5 text-right text-sm tabular-nums text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus-visible:outline-none focus-visible:border-[#f4f0e1]/40 disabled:cursor-not-allowed disabled:opacity-50"
         />
       </td>
       <td className="py-2.5 px-3 w-[14rem]">
@@ -135,7 +135,7 @@ export function NewTransactionRow({
           type="button"
           onClick={handleSubmit}
           disabled={isLoading || !date}
-          className="inline-flex h-8 items-center justify-center rounded-md bg-[#f4f0e1]/[0.12] px-3 text-xs font-medium text-[#f4f0e1] transition-colors hover:bg-[#f4f0e1] hover:text-[#141414] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
+          className="inline-flex h-9 items-center justify-center rounded-md border border-[#f4f0e1]/[0.18] bg-transparent px-3 text-xs font-medium text-[#f4f0e1] transition-colors hover:bg-[#f4f0e1] hover:text-[#141414] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1]"
         >
           Add
         </button>
