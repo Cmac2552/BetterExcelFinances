@@ -148,7 +148,7 @@ export function SixMonthAverageView({ meanData, months }: Readonly<Props>) {
   const latestIsLow = latestTotal > 0 && latestDiffPct < -5;
 
   return (
-    <div className="max-w-3xl mt-6 space-y-7">
+    <div className="w-full mt-6 space-y-7">
       {/* Header */}
       <div className="space-y-1">
         <h2 className="text-xl font-semibold tracking-tight text-[#f4f0e1]">
@@ -304,7 +304,7 @@ export function SixMonthAverageView({ meanData, months }: Readonly<Props>) {
                         {row.category}
                       </span>
                     </div>
-                    <div className="mt-1.5 ml-[18px] h-[3px] w-full max-w-[260px] rounded-full bg-[#f4f0e1]/[0.06] overflow-hidden">
+                    <div className="mt-1.5 ml-[18px] h-[3px] w-full max-w-[360px] rounded-full bg-[#f4f0e1]/[0.06] overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
