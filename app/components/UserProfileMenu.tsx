@@ -9,14 +9,49 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { signOutUser, updateUserFixedFinances } from "@/app/actions/user";
+import {
+  signOutUser,
+  updateUserFixedFinances,
+  type CostOfLivingTier,
+} from "@/app/actions/user";
+
+const COL_OPTIONS: { value: CostOfLivingTier; label: string }[] = [
+  { value: "LCOL", label: "Low (LCOL)" },
+  { value: "MCOL", label: "Medium (MCOL)" },
+  { value: "HCOL", label: "High (HCOL)" },
+  { value: "VHCOL", label: "Very High (VHCOL)" },
+];
+
+const UNSET_COL_VALUE = "__UNSET__";
+
+function toCostOfLivingTier(value: string | null | undefined): CostOfLivingTier | null {
+  if (
+    value === "LCOL" ||
+    value === "MCOL" ||
+    value === "HCOL" ||
+    value === "VHCOL"
+  ) {
+    return value;
+  }
+  return null;
+}
 
 interface UserProfileMenuProps {
   userName?: string | null;
   userEmail?: string | null;
   initialYearlyIncome: number | null;
   initialMonthlyRent: number | null;
+  initialBirthYear: number | null;
+  initialHouseholdSize: number | null;
+  initialCostOfLiving: string | null;
 }
 
 export function UserProfileMenu({
@@ -24,10 +59,18 @@ export function UserProfileMenu({
   userEmail,
   initialYearlyIncome,
   initialMonthlyRent,
+  initialBirthYear,
+  initialHouseholdSize,
+  initialCostOfLiving,
 }: Readonly<UserProfileMenuProps>) {
   const router = useRouter();
-  const yearlyIncomeId = useId();
+  const yearlySalaryId = useId();
   const monthlyRentId = useId();
+  const birthYearId = useId();
+  const householdSizeId = useId();
+  const costOfLivingId = useId();
+
+  const normalizedInitialCol = toCostOfLivingTier(initialCostOfLiving);
 
   const [open, setOpen] = useState(false);
   const [yearlyIncome, setYearlyIncome] = useState<number | null>(
@@ -36,6 +79,13 @@ export function UserProfileMenu({
   const [monthlyRent, setMonthlyRent] = useState<number | null>(
     initialMonthlyRent
   );
+  const [birthYear, setBirthYear] = useState<number | null>(initialBirthYear);
+  const [householdSize, setHouseholdSize] = useState<number | null>(
+    initialHouseholdSize
+  );
+  const [costOfLiving, setCostOfLiving] = useState<CostOfLivingTier | null>(
+    normalizedInitialCol
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -43,32 +93,53 @@ export function UserProfileMenu({
   useEffect(() => {
     setYearlyIncome(initialYearlyIncome);
     setMonthlyRent(initialMonthlyRent);
-  }, [initialYearlyIncome, initialMonthlyRent]);
+    setBirthYear(initialBirthYear);
+    setHouseholdSize(initialHouseholdSize);
+    setCostOfLiving(toCostOfLivingTier(initialCostOfLiving));
+  }, [
+    initialYearlyIncome,
+    initialMonthlyRent,
+    initialBirthYear,
+    initialHouseholdSize,
+    initialCostOfLiving,
+  ]);
+
+  const clearFeedback = () => {
+    setSavedSuccess(false);
+    setErrorMessage(null);
+  };
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
       setYearlyIncome(initialYearlyIncome);
       setMonthlyRent(initialMonthlyRent);
-      setErrorMessage(null);
-      setSavedSuccess(false);
+      setBirthYear(initialBirthYear);
+      setHouseholdSize(initialHouseholdSize);
+      setCostOfLiving(normalizedInitialCol);
+      clearFeedback();
     }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
-    setErrorMessage(null);
-    setSavedSuccess(false);
+    clearFeedback();
 
     const result = await updateUserFixedFinances({
       yearlyIncome,
       monthlyRent,
+      birthYear,
+      householdSize,
+      costOfLiving,
     });
 
     if (result.success) {
       setYearlyIncome(result.yearlyIncome);
       setMonthlyRent(result.monthlyRent);
+      setBirthYear(result.birthYear);
+      setHouseholdSize(result.householdSize);
+      setCostOfLiving(result.costOfLiving);
       setSavedSuccess(true);
       router.refresh();
     } else {
@@ -78,7 +149,7 @@ export function UserProfileMenu({
     setIsSaving(false);
   };
 
-  const monthlyIncomeEstimate =
+  const monthlySalaryEstimate =
     yearlyIncome !== null && yearlyIncome > 0
       ? (yearlyIncome / 12).toLocaleString("en-US", {
           style: "currency",
@@ -94,8 +165,8 @@ export function UserProfileMenu({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="User settings and fixed monthly expenses"
-          title="Fixed Monthly Expenses"
+          aria-label="User financial profile settings"
+          title="Financial Profile"
           className="rounded-full border border-gray-700 bg-[#1E2228] text-[#f4f0e1] hover:border-gray-400 hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
         >
           <User className="h-4 w-4 text-[#f4f0e1]" />
@@ -121,30 +192,30 @@ export function UserProfileMenu({
 
         <div className="mb-4">
           <h2 className="text-base font-semibold text-[#f4f0e1]">
-            Fixed Monthly Expenses
+            Financial Profile
           </h2>
           <p className="mt-0.5 text-xs text-gray-400">
-            Save your yearly income and monthly rent.
+            Used for cash flow, peer benchmarks, and advisor projections.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <label
-                htmlFor={yearlyIncomeId}
+                htmlFor={yearlySalaryId}
                 className="text-xs font-medium uppercase tracking-wide text-[#f4f0e1]"
               >
-                Yearly Income
+                Yearly Salary
               </label>
-              {monthlyIncomeEstimate && (
+              {monthlySalaryEstimate && (
                 <span className="text-xs text-gray-400">
-                  ~{monthlyIncomeEstimate}/mo
+                  ~{monthlySalaryEstimate}/mo
                 </span>
               )}
             </div>
             <NumericFormat
-              id={yearlyIncomeId}
+              id={yearlySalaryId}
               name="yearlyIncome"
               value={yearlyIncome ?? ""}
               thousandSeparator=","
@@ -154,8 +225,7 @@ export function UserProfileMenu({
               placeholder="$0.00"
               onValueChange={(values) => {
                 setYearlyIncome(values.floatValue ?? null);
-                setSavedSuccess(false);
-                setErrorMessage(null);
+                clearFeedback();
               }}
               className="w-full rounded-lg border border-gray-600 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
             />
@@ -179,11 +249,108 @@ export function UserProfileMenu({
               placeholder="$0.00"
               onValueChange={(values) => {
                 setMonthlyRent(values.floatValue ?? null);
-                setSavedSuccess(false);
-                setErrorMessage(null);
+                clearFeedback();
               }}
               className="w-full rounded-lg border border-gray-600 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor={birthYearId}
+                className="text-xs font-medium uppercase tracking-wide text-[#f4f0e1]"
+              >
+                Birth Year
+              </label>
+              <NumericFormat
+                id={birthYearId}
+                name="birthYear"
+                value={birthYear ?? ""}
+                decimalScale={0}
+                allowNegative={false}
+                maxLength={4}
+                placeholder="1995"
+                onValueChange={(values) => {
+                  setBirthYear(
+                    values.floatValue !== undefined
+                      ? Math.trunc(values.floatValue)
+                      : null
+                  );
+                  clearFeedback();
+                }}
+                className="w-full rounded-lg border border-gray-600 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor={householdSizeId}
+                className="text-xs font-medium uppercase tracking-wide text-[#f4f0e1]"
+              >
+                Household
+              </label>
+              <NumericFormat
+                id={householdSizeId}
+                name="householdSize"
+                value={householdSize ?? ""}
+                decimalScale={0}
+                allowNegative={false}
+                maxLength={2}
+                placeholder="1"
+                onValueChange={(values) => {
+                  setHouseholdSize(
+                    values.floatValue !== undefined
+                      ? Math.trunc(values.floatValue)
+                      : null
+                  );
+                  clearFeedback();
+                }}
+                className="w-full rounded-lg border border-gray-600 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor={costOfLivingId}
+              className="text-xs font-medium uppercase tracking-wide text-[#f4f0e1]"
+            >
+              Cost of Living
+            </label>
+            <Select
+              value={costOfLiving ?? UNSET_COL_VALUE}
+              onValueChange={(val) => {
+                setCostOfLiving(
+                  val === UNSET_COL_VALUE ? null : toCostOfLivingTier(val)
+                );
+                clearFeedback();
+              }}
+            >
+              <SelectTrigger
+                id={costOfLivingId}
+                className="w-full rounded-lg border border-gray-600 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] focus:ring-2 focus:ring-[#f4f0e1]"
+              >
+                <SelectValue placeholder="Select tier" />
+              </SelectTrigger>
+              <SelectContent className="border border-gray-600 bg-[#1E2228] text-[#f4f0e1]">
+                <SelectItem
+                  value={UNSET_COL_VALUE}
+                  className="focus:bg-gray-700 focus:text-[#f4f0e1]"
+                >
+                  Not set
+                </SelectItem>
+                {COL_OPTIONS.map((opt) => (
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="focus:bg-gray-700 focus:text-[#f4f0e1]"
+                  >
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {errorMessage && (
