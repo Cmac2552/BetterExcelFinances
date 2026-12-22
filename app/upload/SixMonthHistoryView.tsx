@@ -199,46 +199,52 @@ export function SixMonthHistoryView({ months }: Readonly<Props>) {
                     scope="col"
                     onMouseEnter={() => setHoveredMonthIdx(idx)}
                     onMouseLeave={() => setHoveredMonthIdx(null)}
-                    className="relative px-2.5 pt-2 pb-0 align-bottom font-normal min-w-[88px]"
+                    className="px-2.5 pt-2 pb-0 align-bottom font-normal min-w-[88px]"
                   >
-                    {avgMonthlyTotal > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#f4f0e1]/20"
-                        style={{ bottom: `${avgLineBottomPx}px` }}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        router.push(parseStatementMonthHref(m.statementMonth))
-                      }
-                      title={`View ${m.label} (${formatCurrency(total)})`}
-                      className="relative z-10 w-full flex flex-col items-end justify-end focus-visible:outline-none"
-                      style={{ height: `${BAR_TRACK_PX + 24}px` }}
+                    <div
+                      className="relative -mx-2.5 px-2.5 flex flex-col items-end justify-end"
+                      style={{ height: `${BAR_TRACK_PX + 26}px` }}
                     >
-                      <span
-                        className={`mb-1.5 w-11 sm:w-12 text-center text-[11px] tabular-nums transition-colors ${
-                          total === 0
-                            ? "text-[#f4f0e1]/20"
-                            : isHovered
-                              ? "text-[#f4f0e1] font-medium"
-                              : isHigh
-                                ? "text-[#E06C84]"
-                                : isLow
-                                  ? "text-[#00A896]"
-                                  : "text-[#f4f0e1]/65"
-                        }`}
+                      {avgMonthlyTotal > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 z-20 border-t border-dashed border-[#f4f0e1]/30"
+                          style={{ bottom: `${avgLineBottomPx}px` }}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(parseStatementMonthHref(m.statementMonth))
+                        }
+                        title={`View ${m.label} (${formatCurrency(total)})`}
+                        className="relative z-10 w-full flex flex-col items-end justify-end focus-visible:outline-none"
                       >
-                        {total > 0 ? formatCompact(total) : "—"}
-                      </span>
-                      <div
-                        className={`w-11 sm:w-12 rounded-t-sm transition-all duration-150 ${barColor} ${
-                          isHovered ? "opacity-100 brightness-110" : "opacity-85"
-                        }`}
-                        style={{ height: `${barHeightPx}px` }}
-                      />
-                    </button>
+                        <span
+                          className={`mb-1.5 w-11 sm:w-12 text-center text-[11px] tabular-nums transition-colors ${
+                            total === 0
+                              ? "text-[#f4f0e1]/20"
+                              : isHovered
+                                ? "text-[#f4f0e1] font-medium"
+                                : isHigh
+                                  ? "text-[#E06C84]"
+                                  : isLow
+                                    ? "text-[#00A896]"
+                                    : "text-[#f4f0e1]/65"
+                          }`}
+                        >
+                          {total > 0 ? formatCompact(total) : "—"}
+                        </span>
+                        <div
+                          className={`w-11 sm:w-12 rounded-t-sm transition-all duration-150 ${barColor} ${
+                            isHovered
+                              ? "opacity-100 brightness-110"
+                              : "opacity-85"
+                          }`}
+                          style={{ height: `${barHeightPx}px` }}
+                        />
+                      </button>
+                    </div>
                   </th>
                 );
               })}
