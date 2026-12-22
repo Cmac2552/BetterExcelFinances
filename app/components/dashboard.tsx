@@ -4,7 +4,10 @@ import { LineChart } from "./Line";
 import { FinancialSectionData, TableData } from "../types";
 import { MonthDashboard } from "./MonthDashboard";
 import { sortSections } from "../utils/accountUtils";
-import { gatherDataForMonth, generateNewTableData } from "../utils/monthUtils";
+import {
+  generateNewTableData,
+  toUtcMonthKey,
+} from "../utils/monthUtils";
 import { updateTableData } from "../actions/financial";
 import { calculateNetWorth, formatCurrency } from "../utils/currencyUtils";
 
@@ -28,16 +31,33 @@ export default function Dashboard({
     [financialSections]
   );
 
+  const activeMonthKey = useMemo(() => toUtcMonthKey(date), [date]);
+
   const postTableData = async (sections: FinancialSectionData[]) => {
+    const calculated = calculateNetWorth(sections);
     const update = {
       date: date,
-      sectionValue: gatherDataForMonth(sections),
+      sectionValue: calculated.totalNetWorth,
+      assets: calculated.totalAssets,
+      debts: calculated.totalDebts,
     };
+
+    let snapshot: TableData[] | null = null;
+    setTableData((prev) => {
+      snapshot = prev;
+      return generateNewTableData(update, prev, date);
+    });
+
     try {
-      await updateTableData(update);
-      setTableData(generateNewTableData(update, tableData, date));
+      await updateTableData({
+        date: update.date,
+        sectionValue: update.sectionValue,
+      });
     } catch {
       console.error("Error posting table data");
+      if (snapshot) {
+        setTableData(snapshot);
+      }
     }
   };
 
@@ -56,16 +76,15 @@ export default function Dashboard({
   return (
     <div className="z-10 w-full pb-8">
       <div className="w-full flex items-center justify-center flex-col">
-        <div className="w-full px-4 md:px-8 pt-4 md:pt-8 flex flex-wrap justify-center items-start gap-y-6">
+        <div className="w-full px-4 md:px-8 pt-4 md:pt-8 pb-6 md:pb-10 flex flex-wrap justify-center items-start gap-y-6">
           <div className="w-full lg:w-[30%] lg:min-w-[300px] lg:pr-6">
             <div className="space-y-6">
               <div className="space-y-2">
                 <p className="text-[#f4f0e1] text-md font-medium tracking-wide uppercase">
-                  {new Date(
-                    date.getFullYear(),
-                    date.getMonth() + 1,
-                    1
-                  ).toLocaleString("default", { month: "long" })}{" "}
+                  {date.toLocaleString("en-US", {
+                    month: "long",
+                    timeZone: "UTC",
+                  })}{" "}
                   Total Net Worth
                 </p>
                 <h2
@@ -107,8 +126,8 @@ export default function Dashboard({
               </div>
             </div>
           </div>
-          <div className="w-full lg:w-[60%] lg:min-w-[400px] lg:pl-6">
-            <LineChart tableData={tableData} />
+          <div className="w-full lg:w-[66%] lg:min-w-[400px] lg:pl-6">
+            <LineChart tableData={tableData} activeMonthKey={activeMonthKey} />
           </div>
         </div>
 

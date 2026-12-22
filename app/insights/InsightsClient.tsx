@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import {
-  CalendarIcon,
   Sparkles,
   TrendingUp,
   AlertCircle,
@@ -20,12 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { MonthPicker } from "@/components/ui/monthpicker";
+import { MonthSwitcher } from "@/app/components/MonthSwitcher";
 import {
   deleteInsightReport,
   generateInsightsForMonth,
@@ -97,7 +91,6 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
     initialData.reports[0]?.tone ?? "COACH"
   );
   const [error, setError] = useState<string | null>(null);
-  const [monthOpen, setMonthOpen] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(
     null
   );
@@ -106,9 +99,9 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
 
   const parsedMonth = parseMonthKey(initialData.monthKey);
   const monthLabel = formatMonthKeyLabel(initialData.monthKey, "long");
-  const pickerDate = parsedMonth
-    ? new Date(parsedMonth.year, parsedMonth.month - 1, 15)
-    : new Date();
+  const now = new Date();
+  const currentYear = parsedMonth?.year ?? now.getUTCFullYear();
+  const currentMonth = parsedMonth?.month ?? now.getUTCMonth() + 1;
 
   const activeReport =
     reports.find((r) => r.version === selectedVersion) ?? reports[0] ?? null;
@@ -123,9 +116,8 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
     Boolean(initialData.currentDataHash) &&
     latestReport?.dataHash !== initialData.currentDataHash;
 
-  const handleMonthSelect = (picked: Date) => {
-    const nextKey = toMonthKey(picked.getFullYear(), picked.getMonth() + 1);
-    setMonthOpen(false);
+  const handleMonthSelect = (year: number, month: number) => {
+    const nextKey = toMonthKey(year, month);
     router.push(`/insights?month=${nextKey}`);
   };
 
@@ -180,50 +172,43 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
   return (
     <div className="container mx-auto max-w-5xl px-4 pb-16 pt-4 text-[#f4f0e1] space-y-6">
       {/* Header + Controls */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-gray-800 pb-6">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-widest text-gray-400">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between border-b border-[#f4f0e1]/[0.1] pb-6">
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs font-medium uppercase tracking-widest text-[#f4f0e1]/45">
             Monthly Financial Health
           </p>
           <h2 className="text-3xl font-bold text-[#f4f0e1]">{monthLabel}</h2>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-[#f4f0e1]/55">
             Spending trends, core burn vs. one-offs, and monthly net worth
             movement.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Month Picker */}
-          <Popover open={monthOpen} onOpenChange={setMonthOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="secondary" size="default">
-                <CalendarIcon className="h-4 w-4" />
-                {formatMonthKeyLabel(initialData.monthKey, "short")}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 bg-[#f4f0e1] text-black border-gray-700">
-              <MonthPicker
-                onMonthSelect={handleMonthSelect}
-                selectedMonth={pickerDate}
-                className="bg-[#f4f0e1]"
-              />
-            </PopoverContent>
-          </Popover>
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          {/* Month Switcher */}
+          <MonthSwitcher
+            year={currentYear}
+            month={currentMonth}
+            onChange={handleMonthSelect}
+            align="end"
+            size="default"
+            disabled={isGenerating}
+          />
 
           {/* Tone Toggle */}
           <div
             role="group"
             aria-label="Insight tone"
-            className="inline-flex rounded-md border border-gray-700 bg-[#1E2228] p-0.5"
+            className="inline-flex h-9 items-center rounded-md border border-[#f4f0e1]/[0.14] bg-transparent p-0.5"
           >
             <button
               type="button"
               onClick={() => setTone("COACH")}
               disabled={isGenerating}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
+              className={`inline-flex h-full items-center gap-1.5 rounded px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                 tone === "COACH"
-                  ? "bg-[#f4f0e1] text-black"
-                  : "text-[#f4f0e1] hover:bg-gray-700/60"
+                  ? "bg-[#f4f0e1]/[0.12] text-[#f4f0e1]"
+                  : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
@@ -233,10 +218,10 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
               type="button"
               onClick={() => setTone("CFO")}
               disabled={isGenerating}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] ${
+              className={`inline-flex h-full items-center gap-1.5 rounded px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] ${
                 tone === "CFO"
-                  ? "bg-[#f4f0e1] text-black"
-                  : "text-[#f4f0e1] hover:bg-gray-700/60"
+                  ? "bg-[#f4f0e1]/[0.12] text-[#f4f0e1]"
+                  : "text-[#f4f0e1]/55 hover:text-[#f4f0e1]"
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
@@ -255,6 +240,7 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
             <Button
               variant="primary"
               size="default"
+              className="disabled:shadow-none"
               onClick={handleGenerate}
               disabled={
                 !initialData.readiness.isReady ||

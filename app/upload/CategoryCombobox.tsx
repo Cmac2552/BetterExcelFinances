@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useRef, useEffect, useId } from "react";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import {
   Popover,
@@ -16,6 +16,7 @@ interface CategoryComboboxProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  surface?: "subtle" | "input";
 }
 
 export function CategoryCombobox({
@@ -25,7 +26,9 @@ export function CategoryCombobox({
   placeholder = "Select category...",
   disabled = false,
   className,
+  surface = "subtle",
 }: Readonly<CategoryComboboxProps>) {
+  const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,7 +36,6 @@ export function CategoryCombobox({
   useEffect(() => {
     if (open) {
       setQuery("");
-      // Focus input after popover mounts
       const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 0);
@@ -71,29 +73,33 @@ export function CategoryCombobox({
           type="button"
           role="combobox"
           aria-expanded={open}
+          aria-controls={listboxId}
           disabled={disabled}
           className={cn(
-            "flex h-10 w-full items-center justify-between rounded-md border border-gray-700 bg-[#1E2228] px-3 py-2 text-sm text-[#f4f0e1] ring-offset-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4f0e1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-            !value && "text-gray-400",
+            "flex h-9 w-full items-center justify-between rounded-md px-2.5 py-1.5 text-sm text-[#f4f0e1] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f4f0e1] disabled:cursor-not-allowed disabled:opacity-50",
+            surface === "input"
+              ? "border border-[#f4f0e1]/[0.14] bg-transparent hover:border-[#f4f0e1]/30 hover:bg-[#f4f0e1]/[0.04]"
+              : "border border-transparent bg-transparent hover:border-[#f4f0e1]/[0.14] hover:bg-[#f4f0e1]/[0.04]",
+            !value && "text-[#f4f0e1]/40",
             className
           )}
         >
           <span className="truncate">{value || placeholder}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-60" />
+          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 text-[#f4f0e1]/40" />
         </button>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[240px] p-0 bg-[#f4f0e1] text-slate-900 border border-gray-300 shadow-xl"
+        className="w-[240px] rounded-xl border border-[#f4f0e1]/[0.14] bg-[#1b1a17] p-0 text-[#f4f0e1] shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
       >
-        <div className="p-2 border-b border-gray-300">
+        <div className="p-2 border-b border-[#f4f0e1]/[0.08]">
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search or type category..."
-            className="w-full rounded border border-gray-400 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-slate-900"
+            placeholder="Search or add category…"
+            className="w-full rounded-md border border-[#f4f0e1]/[0.12] bg-[#141414] px-2.5 py-1.5 text-sm text-[#f4f0e1] placeholder:text-[#f4f0e1]/35 focus:outline-none focus:border-[#f4f0e1]/35"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -113,9 +119,13 @@ export function CategoryCombobox({
           />
         </div>
 
-        <div className="max-h-56 overflow-y-auto p-1">
+        <div
+          id={listboxId}
+          role="listbox"
+          className="max-h-56 overflow-y-auto p-1"
+        >
           {filteredOptions.length === 0 && !trimmedQuery && (
-            <div className="px-2 py-3 text-center text-xs text-gray-500">
+            <div className="px-2 py-3 text-center text-xs text-[#f4f0e1]/45">
               No categories available
             </div>
           )}
@@ -126,15 +136,17 @@ export function CategoryCombobox({
               <button
                 key={option}
                 type="button"
+                role="option"
+                aria-selected={isSelected}
                 onClick={() => handleSelect(option)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-black/10 transition-colors",
-                  isSelected && "font-semibold bg-black/5"
+                  "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-[#f4f0e1]/85 hover:bg-[#f4f0e1]/[0.08] hover:text-[#f4f0e1] transition-colors",
+                  isSelected && "font-medium bg-[#f4f0e1]/[0.07] text-[#f4f0e1]"
                 )}
               >
                 <Check
                   className={cn(
-                    "h-3.5 w-3.5 shrink-0",
+                    "h-3.5 w-3.5 shrink-0 text-[#00A896]",
                     isSelected ? "opacity-100" : "opacity-0"
                   )}
                 />
@@ -147,10 +159,12 @@ export function CategoryCombobox({
             <button
               type="button"
               onClick={() => handleSelect(trimmedQuery)}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-emerald-800 hover:bg-emerald-900/10 transition-colors border-t border-gray-300/70 mt-1 pt-2"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium text-[#00A896] hover:bg-[#00A896]/15 transition-colors border-t border-[#f4f0e1]/[0.08] mt-1 pt-2"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Use &ldquo;{trimmedQuery}&rdquo;</span>
+              <span className="truncate">
+                Use &ldquo;{trimmedQuery}&rdquo;
+              </span>
             </button>
           )}
         </div>

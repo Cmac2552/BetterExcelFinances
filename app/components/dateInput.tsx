@@ -1,29 +1,33 @@
-import { useRouter } from "next/navigation";
+"use client";
+
 import { startTransition } from "react";
+import { useRouter } from "next/navigation";
+import { MonthSwitcher } from "./MonthSwitcher";
 
 interface Props {
   date: Date;
 }
+
 export function DateInput({ date }: Readonly<Props>) {
   const router = useRouter();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (year: number, month: number) => {
+    const monthStr = String(month).padStart(2, "0");
     startTransition(() => {
-      router.push(`/dashboard?month=` + e.target.value);
+      router.push(`/dashboard?month=${year}-${monthStr}`);
       router.refresh();
     });
   };
 
   return (
-    <input
-      type="month"
-      id="month-picker"
-      name="month-picker"
-      className="px-4 py-2 bg-[#1E2228] text-[#f4f0e1] border border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus-visible:ring-[#f4f0e1] w-full md:w-[12rem]"
-      value={`${date.getUTCFullYear()}-${String(
-        date.getUTCMonth() + 1
-      ).padStart(2, "0")}`}
+    <MonthSwitcher
+      year={date.getUTCFullYear()}
+      month={date.getUTCMonth() + 1}
       onChange={handleChange}
+      align="start"
+      size="lg"
+      className="w-full md:w-auto"
+      triggerClassName="flex-1 md:flex-none md:min-w-[8.5rem]"
     />
   );
 }

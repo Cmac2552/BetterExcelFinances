@@ -14,10 +14,13 @@ export type FinancialSectionItemData = {
     sectionId?: number;
   };
 
-  export type TableData = {
-    month: string;
-    value: number;
-  };
+export type TableData = {
+  monthKey: string;
+  month: string;
+  value: number;
+  assets?: number;
+  debts?: number;
+};
 
 export type NetWorthCalculation = {
   totalNetWorth: number;

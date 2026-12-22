@@ -34,49 +34,102 @@ export async function fetchTableData(): Promise<TableData[]> {
     throw new Error("Unauthorized: No valid session found");
   }
 
-  const now = new Date();
-  const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1, 0, 0, 0, 0));
-  const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+1, 0, 23, 59, 59, 999));
-  const tableData = await prisma.tableData.findMany({
-     where:{
-        userId: session.user.id,
-        date:{
-           gte: startDate,
-           lte: endDate
-        }
-     }
-  })
-  const formattedData = mapDatesAndDbDate(getNext12MonthsWithYears(startDate), tableData);
-  return formattedData;
-}
+  const [tableRows, sectionRows] = await Promise.all([
+    prisma.tableData.findMany({
+      where: { userId: session.user.id },
+      orderBy: { date: "asc" },
+      select: { date: true, sectionValue: true },
+    }),
+    prisma.section.findMany({
+      where: { userId: session.user.id },
+      orderBy: { month: "asc" },
+      select: {
+        month: true,
+        assetClass: true,
+        values: { select: { value: true } },
+      },
+    }),
+  ]);
 
-function mapDatesAndDbDate(dates: string[], dbDate:{date:Date, sectionValue:number}[]) {
-  const dbMap = new Map();
-  dbDate.forEach(({ date, sectionValue }) => {
-     const monthYear = `${monthNames[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-     dbMap.set(monthYear, sectionValue);
+  const byMonthKey = new Map<
+    string,
+    {
+      monthKey: string;
+      month: string;
+      value: number;
+      assets?: number;
+      debts?: number;
+      isNormalizedDay?: boolean;
+    }
+  >();
+
+  // Seed with historical TableData snapshots (preferring normalized day-15 UTC rows if legacy duplicates exist)
+  for (const row of tableRows) {
+    const year = row.date.getUTCFullYear();
+    const monthIndex = row.date.getUTCMonth();
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    const isNormalizedDay = row.date.getUTCDate() === 15;
+    const existing = byMonthKey.get(monthKey);
+
+    if (!existing || isNormalizedDay || !existing.isNormalizedDay) {
+      byMonthKey.set(monthKey, {
+        monthKey,
+        month: `${monthNames[monthIndex]} ${year}`,
+        value: row.sectionValue,
+        isNormalizedDay,
+      });
+    }
+  }
+
+  // Reconcile and enrich with authoritative Section totals (Assets & Debts)
+  const sectionTotalsByMonth = new Map<
+    string,
+    { year: number; monthIndex: number; assets: number; debts: number }
+  >();
+
+  for (const section of sectionRows) {
+    const year = section.month.getUTCFullYear();
+    const monthIndex = section.month.getUTCMonth();
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+
+    let entry = sectionTotalsByMonth.get(monthKey);
+    if (!entry) {
+      entry = { year, monthIndex, assets: 0, debts: 0 };
+      sectionTotalsByMonth.set(monthKey, entry);
+    }
+
+    const sectionSum = section.values.reduce((sum, item) => sum + item.value, 0);
+    if (section.assetClass?.toLowerCase() === "asset") {
+      entry.assets += sectionSum;
+    } else if (section.assetClass?.toLowerCase() === "debt") {
+      entry.debts += Math.abs(sectionSum);
+    }
+  }
+
+  sectionTotalsByMonth.forEach(({ year, monthIndex, assets, debts }, monthKey) => {
+    const safeAssets = Math.round(assets);
+    const safeDebts = Math.round(debts);
+    byMonthKey.set(monthKey, {
+      monthKey,
+      month: `${monthNames[monthIndex]} ${year}`,
+      value: safeAssets - safeDebts,
+      assets: safeAssets,
+      debts: safeDebts,
+      isNormalizedDay: true,
+    });
   });
 
-const formattedData = dates.map((monthYear) => {
- return {
-   month: monthYear,
-   value: dbMap.get(monthYear) ?? 0
- };
-});
-return formattedData;
+  return Array.from(byMonthKey.values())
+    .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
+    .map(({ monthKey, month, value, assets, debts }) => ({
+      monthKey,
+      month,
+      value,
+      ...(assets !== undefined ? { assets } : {}),
+      ...(debts !== undefined ? { debts } : {}),
+    }));
 }
 
-function getNext12MonthsWithYears(startDate = new Date()) {
-  const startMonthIndex = startDate.getUTCMonth();
-  const startYear = startDate.getUTCFullYear();  
-  const next12Months = [];
-  for (let i = 0; i < 12; i++) {
-    const monthIndex = (startMonthIndex + i) % 12;
-    const year = startYear + Math.floor((startMonthIndex + i) / 12);
-    next12Months.push(`${monthNames[monthIndex]} ${year}`);
-  }
-  return next12Months;
-}
 const monthNames = [
   "January", "February", "March", "April", "May", "June", 
   "July", "August", "September", "October", "November", "December"
