@@ -1,16 +1,8 @@
 "use client";
 
+import { startTransition } from "react";
 import { useRouter } from "next/navigation";
-import { startTransition, useState } from "react";
-import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { MonthPicker } from "@/components/ui/monthpicker";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { MonthSwitcher } from "./MonthSwitcher";
 
 interface Props {
   date: Date;
@@ -18,43 +10,24 @@ interface Props {
 
 export function DateInput({ date }: Readonly<Props>) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
 
-  const pickerDate = new Date(date.getUTCFullYear(), date.getUTCMonth(), 15);
-
-  const handleMonthSelect = (picked: Date) => {
-    const year = picked.getFullYear();
-    const month = String(picked.getMonth() + 1).padStart(2, "0");
-    setOpen(false);
+  const handleChange = (year: number, month: number) => {
+    const monthStr = String(month).padStart(2, "0");
     startTransition(() => {
-      router.push(`/dashboard?month=${year}-${month}`);
+      router.push(`/dashboard?month=${year}-${monthStr}`);
       router.refresh();
     });
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="secondary"
-          size="lg"
-          className="w-full md:w-[12rem] px-4 focus-visible:ring-2 focus-visible:ring-[#f4f0e1]"
-          aria-label="Select month"
-        >
-          <CalendarIcon className="h-4 w-4" />
-          {format(pickerDate, "MMM yyyy")}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-auto p-0 bg-[#f4f0e1] text-black border-gray-700"
-      >
-        <MonthPicker
-          onMonthSelect={handleMonthSelect}
-          selectedMonth={pickerDate}
-          className="bg-[#f4f0e1]"
-        />
-      </PopoverContent>
-    </Popover>
+    <MonthSwitcher
+      year={date.getUTCFullYear()}
+      month={date.getUTCMonth() + 1}
+      onChange={handleChange}
+      align="start"
+      size="lg"
+      className="w-full md:w-auto"
+      triggerClassName="flex-1 md:flex-none md:min-w-[8.5rem]"
+    />
   );
 }

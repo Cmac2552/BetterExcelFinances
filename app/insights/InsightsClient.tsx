@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import {
-  CalendarIcon,
   Sparkles,
   TrendingUp,
   AlertCircle,
@@ -20,12 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { MonthPicker } from "@/components/ui/monthpicker";
+import { MonthSwitcher } from "@/app/components/MonthSwitcher";
 import {
   deleteInsightReport,
   generateInsightsForMonth,
@@ -97,7 +91,6 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
     initialData.reports[0]?.tone ?? "COACH"
   );
   const [error, setError] = useState<string | null>(null);
-  const [monthOpen, setMonthOpen] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(
     null
   );
@@ -106,9 +99,9 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
 
   const parsedMonth = parseMonthKey(initialData.monthKey);
   const monthLabel = formatMonthKeyLabel(initialData.monthKey, "long");
-  const pickerDate = parsedMonth
-    ? new Date(parsedMonth.year, parsedMonth.month - 1, 15)
-    : new Date();
+  const now = new Date();
+  const currentYear = parsedMonth?.year ?? now.getUTCFullYear();
+  const currentMonth = parsedMonth?.month ?? now.getUTCMonth() + 1;
 
   const activeReport =
     reports.find((r) => r.version === selectedVersion) ?? reports[0] ?? null;
@@ -123,9 +116,8 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
     Boolean(initialData.currentDataHash) &&
     latestReport?.dataHash !== initialData.currentDataHash;
 
-  const handleMonthSelect = (picked: Date) => {
-    const nextKey = toMonthKey(picked.getFullYear(), picked.getMonth() + 1);
-    setMonthOpen(false);
+  const handleMonthSelect = (year: number, month: number) => {
+    const nextKey = toMonthKey(year, month);
     router.push(`/insights?month=${nextKey}`);
   };
 
@@ -193,22 +185,15 @@ export function InsightsClient({ initialData }: Readonly<Props>) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Month Picker */}
-          <Popover open={monthOpen} onOpenChange={setMonthOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="secondary" size="default">
-                <CalendarIcon className="h-4 w-4" />
-                {formatMonthKeyLabel(initialData.monthKey, "short")}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0 bg-[#f4f0e1] text-black border-gray-700">
-              <MonthPicker
-                onMonthSelect={handleMonthSelect}
-                selectedMonth={pickerDate}
-                className="bg-[#f4f0e1]"
-              />
-            </PopoverContent>
-          </Popover>
+          {/* Month Switcher */}
+          <MonthSwitcher
+            year={currentYear}
+            month={currentMonth}
+            onChange={handleMonthSelect}
+            align="end"
+            size="default"
+            disabled={isGenerating}
+          />
 
           {/* Tone Toggle */}
           <div
